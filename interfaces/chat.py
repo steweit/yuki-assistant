@@ -20,18 +20,20 @@ from urllib.parse import urlsplit, parse_qs
 from uuid import UUID
 from app.session import Session
 from app.memory import norm
+from app.attachments import parse_images, MAX_ENCODED, local_endpoint
 from agents.calculator import Calculator
 from agents.games_tool import GamesTool
 
 from app.paths import ROOT as PROJECT_ROOT
 from app.lan import PRIVATE, is_private
-from config.settings import MODEL
+from config.settings import MODEL, API_URL
 ROOT=PROJECT_ROOT/"interfaces/web/chat"
 CONFIG=Path.home()/".yuki_chat"/"auth.json"
 ASSETS={"/":("index.html","text/html; charset=utf-8"),"/chat.css":("chat.css","text/css; charset=utf-8"),"/chat.js":("chat.js","application/javascript; charset=utf-8")}
 PROFILES=("rapid","balanced","deep")
 VOICES=("sara","alice","silenziosa")
 MAX_BODY=100_000
+MAX_SEND_BODY=MAX_BODY + MAX_ENCODED + 4096
 
 def hash_password(password,salt):
     return hashlib.pbkdf2_hmac("sha256",password.encode("utf-8"),salt,200_000).hex()
@@ -139,16 +141,25 @@ class ChatService:
             if db.session(sid)["policy"]!="keep": raise ValueError("Sessione non disponibile")
             select="""SELECT m.id,m.role,m.body,t.state,t.route FROM messages m
                 JOIN turns t ON t.id=m.turn WHERE t.session=?"""
+            def with_images(rows):
+                for m in rows:
+                    if m["role"]=="user":
+                        images=db.image_metadata(m["id"])
+                        if images: m["attachments"]=images
+                return rows
             if focus:
                 point=db.one("""SELECT t.seq turn_seq,m.seq msg_seq FROM messages m
                     JOIN turns t ON t.id=m.turn WHERE t.session=? AND m.id=?""",sid,focus)
                 pair=(point["turn_seq"],point["msg_seq"])
                 earlier=db.rows(select+" AND (t.seq,m.seq)<(?,?) ORDER BY t.seq DESC,m.seq DESC LIMIT 100",sid,*pair)
                 later=db.rows(select+" AND (t.seq,m.seq)>=(?,?) ORDER BY t.seq,m.seq LIMIT 101",sid,*pair)
-                return {"messages":list(reversed(earlier))+later,"limited":True,"focused":True}
+                return {"messages":with_images(list(reversed(earlier))+later),"limited":True,"focused":True}
             rows=db.rows(select+" ORDER BY t.seq DESC,m.seq DESC LIMIT 201",sid)
-            return {"messages":list(reversed(rows[:200])),"limited":len(rows)>200}
+            return {"messages":with_images(list(reversed(rows[:200]))),"limited":len(rows)>200}
         return self.owner.call(get)
+
+    def attachment(self,sid,aid):
+        return self.owner.call(self.owner.db.image,sid_value(sid),sid_value(aid))
 
     def search(self,query,sid=None,offset=0):
         if not isinstance(query,str) or not 1<=len(query.strip())<=200:
@@ -228,8 +239,14 @@ class ChatService:
     @staticmethod
     def validate(obj):
         if not isinstance(obj,dict): raise ValueError("Richiesta non valida")
-        q=obj.get("message")
-        if not isinstance(q,str) or not q.strip() or len(q)>12000: raise ValueError("Testo vuoto o troppo lungo (max 12000 caratteri)")
+        q=obj.get("message","")
+        if not isinstance(q,str) or len(q)>12000: raise ValueError("Testo non valido o troppo lungo (max 12000 caratteri)")
+        images=parse_images(obj.get("attachments",[]))
+        if images:
+            local_endpoint(API_URL)
+        if not q.strip():
+            if not images: raise ValueError("Testo vuoto.")
+            q="Descrivi l'immagine allegata."
         profile=obj.get("profile","balanced"); voice=obj.get("voice","silenziosa")
         temporary=obj.get("temporary",True); reasoning=obj.get("reasoning",False)
         if profile not in PROFILES or voice not in VOICES or type(temporary)!=bool or type(reasoning)!=bool: raise ValueError("Impostazioni non valide")
@@ -244,10 +261,10 @@ class ChatService:
             for pair in prior:
                 if not isinstance(pair,list) or len(pair)!=2 or not all(isinstance(x,str) and len(x)<=12000 for x in pair): raise ValueError("Contesto temporaneo non valido")
                 ram.append(tuple(pair))
-        return q.strip(),profile,voice,temporary,reasoning,rid,sid,ram
+        return q.strip(),profile,voice,temporary,reasoning,rid,sid,ram,images
 
     def generate(self,params,emit):
-        q,profile,voice,temporary,reasoning,rid,sid,ram=params
+        q,profile,voice,temporary,reasoning,rid,sid,ram,images=params
         start=time.perf_counter(); first=None; answer=""; info={}; route="qwen"
         sources=None; state="error"; session=None; saved=False; audio_state="muted"
         cancel=threading.Event(); audio_cancel=threading.Event()
@@ -274,15 +291,16 @@ class ChatService:
             if control:
                 control.memory_status({"mode":session.mode,"status":"ready","active":bool(sid)})
                 control.begin(q,"text",voice)
-            is_tts=q.lower().startswith("/tts ") and bool(q[5:].strip())
-            games_request=None if is_tts else self.games.intent(q)
-            web_query=None if is_tts or games_request is not None else self.web.intent(q,temporary)
+            is_tts=not images and q.lower().startswith("/tts ") and bool(q[5:].strip())
+            games_request=None if images or is_tts else self.games.intent(q)
+            web_query=None if images or is_tts or games_request is not None else self.web.intent(q,temporary)
             result=None
             if is_tts:
                 from types import SimpleNamespace
                 result=SimpleNamespace(answer=q[5:].strip())
                 route="tts"
             elif games_request is not None: route="games"
+            elif images: route="qwen"
             elif web_query is None:
                 result=self.time_tool.route(q)
                 if result is not None: route="time"
@@ -292,8 +310,9 @@ class ChatService:
             else: route="web"
             if not temporary and session.sid is None:
                 session.sid=self.owner.call(self.owner.db.new,q[:70])
-            session.begin(q,"text",route,self.model if route in ("web","qwen") else None)
+            session.begin(q,"text",route,self.model if route in ("web","qwen") else None,attachments=images)
             send("session",id=session.sid,route=route)
+            if images: send("status",text="Analisi immagine locale…")
             if control: control.route(route)
             if route=="games":
                 send("status",text="Ricerca nel catalogo locale…")
@@ -308,7 +327,7 @@ class ChatService:
                     if control: control.web_generating()
                 else: result=found
             llm_start=time.perf_counter()
-            gen=self.stream(web_query if sources else q,control=control,session=session,info=info,web_sources=sources,profile=profile,reasoning=reasoning) if result is None else iter([result.answer])
+            gen=self.stream(web_query if sources else q,control=control,session=session,info=info,web_sources=sources,profile=profile,reasoning=reasoning,**({"attachments":images} if images else {})) if result is None else iter([result.answer])
             try:
                 for delta in gen:
                     if cancel.is_set(): raise Cancelled()
@@ -485,14 +504,27 @@ class ChatServer:
                 except Exception:self.send_data(500,{"error":"Archivio non disponibile"})
             def do_POST(self):
                 if not self.check(True):return
+                path=urlsplit(self.path).path
+                gated=path in ("/api/send","/api/rename","/api/delete","/api/attachment")
+                if gated and not app.service.gate.acquire(blocking=False):
+                    self.send_data(409,{"error":"Yuki è già occupata. Attendi il termine della richiesta."});return
+                try:self.post_checked(path)
+                finally:
+                    if gated:app.service.gate.release()
+
+            def post_checked(self,path):
                 try:
                     size=int(self.headers.get("Content-Length","0"))
-                    if not 0<size<=MAX_BODY or self.headers.get("Content-Type","").split(";")[0]!="application/json":raise ValueError()
-                    obj=json.loads(self.rfile.read(size))
+                    limit=MAX_SEND_BODY if path=="/api/send" else MAX_BODY
+                    if not 0<size<=limit or self.headers.get("Content-Type","").split(";")[0]!="application/json":
+                        raise ValueError()
+                    raw=self.rfile.read(size)
+                    if len(raw)!=size:raise ValueError()
+                    obj=json.loads(raw)
+                    del raw
                     if not isinstance(obj,dict):raise ValueError()
                 except (ValueError,TypeError,TimeoutError):
-                    self.send_data(400,{"error":"Richiesta non valida"});return
-                path=urlsplit(self.path).path
+                    self.send_data(400,{"error":"Richiesta non valida o troppo grande"});return
                 if path in ("/api/stop","/api/stop-audio"):
                     try: stopped=(app.service.stop_audio if path=="/api/stop-audio" else app.service.stop)(sid_value(obj.get("request_id")))
                     except (ValueError,TypeError): self.send_data(400,{"error":"ID richiesta non valido"});return
@@ -503,11 +535,16 @@ class ChatServer:
                     except (ValueError,TypeError,KeyError):self.send_data(400,{"error":"Ricerca non valida"})
                     except Exception:self.send_data(500,{"error":"Archivio non disponibile"})
                     return
-                if path not in ("/api/send","/api/rename","/api/delete"):
+                if path not in ("/api/send","/api/rename","/api/delete","/api/attachment"):
                     self.send_data(404,{"error":"Non trovato"});return
-                if not app.service.gate.acquire(blocking=False):
-                    self.send_data(409,{"error":"Yuki è già occupata. Attendi il termine della richiesta."});return
                 try:
+                    if path=="/api/attachment":
+                        try:
+                            mime,data=app.service.attachment(obj.get("session"),obj.get("attachment"))
+                            self.send_data(200,data,mime)
+                        except (ValueError,TypeError,KeyError):
+                            self.send_data(404,{"error":"Allegato non disponibile"})
+                        return
                     if path=="/api/delete":
                         try:self.send_data(200,app.service.delete(obj.get("session"),obj.get("confirmed")))
                         except ArchiveActionError as e:self.send_data(400,{"error":str(e)})
@@ -517,15 +554,16 @@ class ChatServer:
                     if path=="/api/rename":
                         app.service.rename(obj.get("session"),obj.get("title",""))
                         self.send_data(200,{"ok":True});return
-                    params=app.service.validate(obj)
-                    self.send_response(200);self.headers_safe();self.send_header("Content-Type","application/x-ndjson; charset=utf-8")
-                    self.send_header("Connection","close");self.end_headers()
+                    try:params=app.service.validate(obj)
+                    except (ValueError,TypeError) as e:
+                        self.send_data(400,{"error":str(e) if isinstance(e,ValueError) else "Richiesta non valida"});return
+                    del obj
+                    self.send_response(200);self.headers_safe();self.send_header("Content-Type","application/x-ndjson; charset=utf-8");self.send_header("Connection","close");self.end_headers()
                     def emit(item):
                         self.wfile.write((json.dumps(item,ensure_ascii=False)+"\n").encode());self.wfile.flush()
                     app.service.generate(params,emit)
                 except (ValueError,KeyError):self.send_data(400,{"error":"Richiesta o sessione non valida"})
                 except (OSError,Cancelled):pass
-                finally:app.service.gate.release()
         class Server(ThreadingHTTPServer):
             daemon_threads=False
             block_on_close=True

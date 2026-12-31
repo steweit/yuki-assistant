@@ -19,6 +19,7 @@ agents/games_tool.py
 agents/time_tool.py
 agents/web_search.py
 app/__init__.py
+app/attachments.py
 app/lan.py
 app/memory.py
 app/metrics.py
@@ -29,6 +30,7 @@ config/__init__.py
 config/settings.py
 database/games_schema_001.sql
 docs/Architettura.txt
+docs/Fase_0.7.4_2A.md
 docs/GitHub.txt
 docs/INSTALL.md
 docs/README.it.md
@@ -50,12 +52,14 @@ interfaces/web/control/ui.css
 interfaces/web/control/ui.js
 scripts/__init__.py
 scripts/audit_public.py
+scripts/check_vision_chat.py
 scripts/games.py
 scripts/install_macos.sh
 scripts/launch_macos.sh
 scripts/maintenance.py
 scripts/migrate.py
 tests/__init__.py
+tests/test_attachments.py
 tests/test_calcolatrice.py
 tests/test_chat.py
 tests/test_control.py

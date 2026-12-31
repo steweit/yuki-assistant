@@ -11,8 +11,16 @@ import sqlite3
 import unicodedata
 
 VERSION = "0.6.3.2"
-SCHEMA = 1
+SCHEMA = 2
+SUPPORTED_SCHEMAS = (1, 2)
 APP = 1498762057
+ATTACHMENT_DDL = """CREATE TABLE attachments(
+ id TEXT PRIMARY KEY, message TEXT NOT NULL REFERENCES messages ON DELETE CASCADE,
+ name TEXT NOT NULL, mime TEXT NOT NULL CHECK(mime IN ('image/png','image/jpeg')),
+ width INTEGER NOT NULL CHECK(width BETWEEN 1 AND 2048),
+ height INTEGER NOT NULL CHECK(height BETWEEN 1 AND 2048),
+ sha256 TEXT NOT NULL CHECK(length(sha256)=64),
+ data BLOB NOT NULL CHECK(length(data) BETWEEN 1 AND 4194304), UNIQUE(message));"""
 DDL = """
 CREATE TABLE sessions(
  id TEXT PRIMARY KEY, title TEXT NOT NULL, project TEXT NOT NULL,
@@ -49,7 +57,7 @@ CREATE TABLE excluded_turns(turn TEXT PRIMARY KEY REFERENCES turns ON DELETE CAS
 CREATE TABLE changes(at TEXT, action TEXT, entity TEXT);
 CREATE TABLE preferences(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE migrations(version INTEGER PRIMARY KEY, applied TEXT NOT NULL);
-"""
+""" + ATTACHMENT_DDL
 
 def now():
     return datetime.now(timezone.utc).isoformat()
@@ -113,9 +121,17 @@ class Archive:
                 db.executescript("BEGIN IMMEDIATE;"+DDL+f"PRAGMA application_id={APP}; PRAGMA user_version={SCHEMA};")
                 db.execute("INSERT INTO migrations VALUES(?,?)",(SCHEMA,now()))
                 db.commit()
-            if db.execute("pragma application_id").fetchone()[0]!=APP or db.execute("pragma user_version").fetchone()[0]!=SCHEMA:
+            version=db.execute("pragma user_version").fetchone()[0]
+            if db.execute("pragma application_id").fetchone()[0]!=APP or version not in SUPPORTED_SCHEMAS:
                 raise ValueError("Archivio non riconosciuto o versione incompatibile")
             self.check()
+            if version == 1:
+                # Additive, transactional; no changes to existing rows or TXT digests.
+                with self.tx():
+                    db.execute(ATTACHMENT_DDL)
+                    db.execute("INSERT INTO migrations VALUES(?,?)",(SCHEMA,now()))
+                    db.execute(f"PRAGMA user_version={SCHEMA}")
+            db.execute("SELECT id,message,name,mime,width,height,sha256,data FROM attachments LIMIT 0")
             with self.tx():
                 for row in self.rows("SELECT DISTINCT session FROM turns WHERE state='open'"):
                     self.touch(row['session'])
@@ -201,7 +217,7 @@ class Archive:
             self.touch(sid)
         self.sync(sid)
 
-    def begin(self,sid,question,*,operation=None,channel='text',route='qwen',model=None,provider='local',defer=False):
+    def begin(self,sid,question,*,operation=None,channel='text',route='qwen',model=None,provider='local',defer=False,attachments=()):
         op=operation or uid()
         if channel not in ('voice','text') or route in ('tts','control'):
             raise ValueError('Canale o strumento non archiviabile')
@@ -214,6 +230,9 @@ class Archive:
                 r=prior[0]
                 if (r['session'],r['body'],r['route'],r['channel'],r['model'],r['provider'])!=(sid,question,route,channel,model,provider):
                     raise ValueError("ID operazione già usato con dati diversi")
+                existing=self.rows("SELECT a.name,a.mime,a.sha256 FROM attachments a JOIN messages m ON m.id=a.message WHERE m.turn=?",r['id'])
+                requested=[{"name":a.name,"mime":a.mime,"sha256":a.sha256} for a in attachments]
+                if existing!=requested: raise ValueError("ID operazione già usato con allegato diverso")
                 return r['id']
             if s['closed'] or s['policy']!='keep':
                 raise ValueError("Sessione chiusa o copia rimossa")
@@ -221,7 +240,11 @@ class Archive:
             seq=self.one("SELECT coalesce(max(seq),0)+1 n FROM turns WHERE session=?",sid)['n']
             self.db.execute("INSERT INTO turns(id,session,seq,op,channel,route,model,provider,started,state) VALUES(?,?,?,?,?,?,?,?,?,'open')",
                             (tid,sid,seq,op,channel,route,model,provider,now()))
-            self.db.execute("INSERT INTO messages VALUES(?,?,1,'user',?,?)",(uid(),tid,question,now()))
+            message=uid()
+            self.db.execute("INSERT INTO messages VALUES(?,?,1,'user',?,?)",(message,tid,question,now()))
+            for a in attachments:
+                self.db.execute("INSERT INTO attachments VALUES(?,?,?,?,?,?,?,?)",
+                    (uid(),message,a.name,a.mime,a.width,a.height,a.sha256,a.data))
             self.touch(sid)
         if not defer: self.sync(sid)
         return tid
@@ -260,6 +283,18 @@ class Archive:
         return self.rows("""SELECT m.*,t.seq turn_no,t.state,t.route,t.channel,t.model,t.provider
         FROM turns t JOIN messages m ON m.turn=t.id WHERE t.session=? AND EXISTS(SELECT 1 FROM copies WHERE session=t.session AND policy!='erase') ORDER BY t.seq,m.seq""",sid)
 
+    def image_metadata(self,message):
+        return self.rows("""SELECT id,name,mime,width,height,sha256,length(data) bytes
+            FROM attachments WHERE message=?""",message)
+
+    def image(self,sid,aid):
+        row=self.one("""SELECT a.mime,a.data,a.sha256 FROM attachments a
+            JOIN messages m ON m.id=a.message JOIN turns t ON t.id=m.turn
+            JOIN copies c ON c.session=t.session
+            WHERE t.session=? AND a.id=? AND c.policy='keep' AND t.state!='open'""",sid,aid)
+        if digest(row["data"])!=row["sha256"]: raise ValueError("Immagine non integra.")
+        return row["mime"],row["data"]
+
     def file(self,sid):
         s=self.session(sid)
         stamp=datetime.fromisoformat(s['local_date'])
@@ -280,6 +315,9 @@ class Archive:
         for row in self.transcript(sid):
             body=row.pop('body').encode()
             row['bytes']=len(body)
+            if row['role']=='user':
+                attachments=self.image_metadata(row['id'])
+                if attachments: row['attachments']=attachments
             who={'user':self.user_label(),'assistant':'Yuki','tool':'Strumento'}[row['role']]
             out.extend((who+' '+json.dumps(row,ensure_ascii=False)+'\n').encode())
             out.extend(body+b'\n')
@@ -494,10 +532,14 @@ def hash_file(path):
 
 def validate(db):
     if (db.execute("pragma application_id").fetchone()[0]!=APP or
-        db.execute("pragma user_version").fetchone()[0]!=SCHEMA or
+        db.execute("pragma user_version").fetchone()[0] not in SUPPORTED_SCHEMAS or
         db.execute("pragma integrity_check").fetchone()[0]!='ok' or
         db.execute("pragma foreign_key_check").fetchone()):
         raise ValueError("Backup non valido")
+    if db.execute("PRAGMA user_version").fetchone()[0]==2:
+        for data,expected in db.execute("SELECT data,sha256 FROM attachments"):
+            if digest(data)!=expected:
+                raise ValueError("Allegato non integro nel backup")
 
 def restore(snapshot,destination):
     """Only restore trusted snapshots created by this module, to a new directory."""

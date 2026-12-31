@@ -93,14 +93,14 @@ class Session:
         self.sid = self.call(self.db.new, title, project)
         self.publish()
 
-    def begin(self, question, channel, route, model):
+    def begin(self, question, channel, route, model, attachments=()):
         self.completed = False
         self.last_draft = time.monotonic()
         if self.mode == "archive":
             if self.sid is None:
                 self.sid = self.call(self.db.new, "Conversazione")
             self.turn = self.call(self.db.begin, self.sid, question, channel=channel,
-                                  route=route, model=model, defer=True)
+                                  route=route, model=model, defer=True, attachments=attachments)
             # Report confirmed DB commit and pending copy before starting worker export.
             self.publish()
             self.draft_future = self.pool.submit(self.db.sync, self.sid)

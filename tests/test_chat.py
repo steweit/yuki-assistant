@@ -18,7 +18,9 @@ class TestChat(unittest.TestCase):
             Path(path).write_bytes(b"RIFFfakeWAVE")
         self.sara=SimpleNamespace(control=self.owner.control,audio_root=audio,generate=fake_audio,close=lambda:None)
         self.seen=[]
+        self.seen_images=[]
         def engine(q,**kw):
+            self.seen_images.append(kw.get("attachments",()))
             self.seen.append((q,kw["profile"],kw["reasoning"],kw["session"].context(q)))
             kw["info"]["usage"]={"prompt_tokens":15,"completion_tokens":4,"total_tokens":19}
             yield "Risposta ";yield "di prova."
@@ -164,6 +166,76 @@ class TestChat(unittest.TestCase):
             self.assertEqual(self.owner.call(db.session,sid)["policy"],"keep")
         self.assertEqual(conflict_path.read_text(),"external edit")
         self.assertTrue(self.owner.call(db.file,linked).exists())
+
+    def test_vision_temporary_and_route(self):
+        from tests.test_attachments import image_obj
+        db=self.owner.db
+        self.owner.control.enable_history(True)
+        before=self.owner.call(db.rows,"SELECT * FROM sessions")
+        ev=self.send("cerca online il colore di questa immagine",attachments=[image_obj()])
+        self.assertEqual(ev[-1]["type"],"done",ev)
+        self.assertEqual(ev[0]["route"],"qwen")
+        self.assertEqual(len(self.seen_images[-1]),1)
+        self.assertEqual(self.owner.call(db.rows,"SELECT * FROM sessions"),before)
+        self.assertEqual(self.owner.call(db.rows,"SELECT * FROM attachments"),[])
+        self.assertFalse(list(db.root.rglob("*.txt")))
+        self.assertNotIn("fixture.png",json.dumps(self.owner.control.snapshot()))
+        ev=self.send("",attachments=[image_obj()])
+        self.assertEqual(ev[-1]["type"],"done")
+        self.assertEqual(self.seen[-1][0],"Descrivi l'immagine allegata.")
+
+    def test_vision_archive_history_download_and_delete(self):
+        import hashlib
+        from tests.test_attachments import image_obj
+        ev=self.send("archived vision",temporary=False,attachments=[image_obj()])
+        self.assertEqual(ev[-1]["type"],"done",ev)
+        sid=ev[0]["id"]
+        h=self.get("/api/history?id="+sid)
+        meta=h["messages"][0]["attachments"][0]
+        self.assertNotIn("data",meta)
+        self.assertEqual(meta["mime"],"image/png")
+        aid=meta["id"]
+        with self.assertRaises(urllib.error.HTTPError) as e:
+            self.post("/api/attachment",{"session":sid,"attachment":aid},token=False)
+        self.assertEqual(e.exception.code,403)
+        other=self.send("other",temporary=False)[0]["id"]
+        for wrong in (other,str(uuid.uuid4())):
+            with self.assertRaises(urllib.error.HTTPError) as e:
+                self.post("/api/attachment",{"session":wrong,"attachment":aid})
+            self.assertEqual(e.exception.code,404)
+        request=urllib.request.Request(self.base+"/api/attachment",
+          data=json.dumps({"session":sid,"attachment":aid}).encode(),
+          headers={"Content-Type":"application/json","Origin":self.base,"X-Yuki-Token":self.token})
+        with urllib.request.urlopen(request) as r:
+            self.assertEqual(r.headers["Content-Type"],"image/png")
+            self.assertEqual(r.headers["Cache-Control"],"no-store")
+            self.assertEqual(hashlib.sha256(r.read()).hexdigest(),meta["sha256"])
+        path=self.owner.call(self.owner.db.file,sid)
+        self.assertIn(aid,path.read_text())
+        self.send("followup",temporary=False,session=sid)
+        self.assertEqual(self.seen_images[-1],()) # no silent re-transmission
+        self.assertTrue(self.post("/api/delete",{"session":sid,"confirmed":True})["ok"])
+        self.assertFalse(path.exists())
+        self.assertEqual(self.owner.call(self.owner.db.rows,"SELECT * FROM attachments"),[])
+        with self.assertRaises(urllib.error.HTTPError) as e:urllib.request.urlopen(request)
+        self.assertEqual(e.exception.code,404)
+
+    def test_vision_invalid_remote_and_busy(self):
+        from tests.test_attachments import image_obj
+        from unittest.mock import patch
+        db=self.owner.db
+        for kwargs in ({"attachments":[{**image_obj(),"data":"invalid!"}]},
+                       {"attachments":[image_obj(),image_obj()]}):
+            with self.assertRaises(urllib.error.HTTPError) as e:self.send("q",temporary=False,**kwargs)
+            self.assertEqual(e.exception.code,400)
+        with patch("interfaces.chat.API_URL","https://example.com/v1/chat/completions"):
+            with self.assertRaises(urllib.error.HTTPError) as e:self.send("q",attachments=[image_obj()])
+            self.assertEqual(e.exception.code,400)
+        with self.gate:
+            with self.assertRaises(urllib.error.HTTPError) as e:self.send("q",attachments=[image_obj()])
+            self.assertEqual(e.exception.code,409)
+        self.assertEqual(self.owner.call(db.rows,"SELECT * FROM sessions"),[])
+        self.assertEqual(self.seen,[])
 
     def test_games_without_inference(self):
         import csv
