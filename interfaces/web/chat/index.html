@@ -10,14 +10,15 @@
   <div class="brand"><div class="brand-mark">✳</div><div><strong>YUKIKOE</strong><small>PERSONAL ASSISTANT</small></div></div>
   <button id="new" class="new primary"><span class="plus">+</span> Nuova conversazione</button>
   <div class="side-label">CONVERSAZIONI</div>
-  <input id="filter" type="search" placeholder="Cerca nelle sessioni" aria-label="Cerca sessioni">
+  <input id="filter" type="search" placeholder="Filtra per titolo" aria-label="Filtra per titolo">
+  <button id="search-all" class="subtle search-all">⌕ Cerca nei messaggi</button>
   <div id="history" class="history"></div>
-  <div class="side-footer"><span class="dot"></span><span>Archivio locale</span><span class="version">0.7.2</span></div>
+  <div class="side-footer"><span class="dot"></span><span>Archivio locale</span><span class="version">0.7.3</span></div>
 </aside>
 <main>
 <header>
   <div class="header-left"><button id="menu" class="icon-btn mobile" aria-label="Menu">☰</button><div class="breadcrumb"><span>Yukikoe Chat</span><strong id="chat-title">Nuova conversazione</strong></div></div>
-  <div class="top-right"><span class="status" id="status"><i></i> Connessione…</span><button id="rename" class="subtle" disabled>Rinomina</button></div>
+  <div class="top-right"><span class="status" id="status"><i></i> Connessione…</span><button id="find-current" class="subtle" title="Cerca nella conversazione" aria-label="Cerca nella conversazione">⌕</button><button id="rename" class="subtle" disabled>Rinomina</button><button id="delete-current" class="subtle danger" disabled>Elimina</button></div>
 </header>
 <section class="settings" aria-label="Impostazioni conversazione">
   <div class="model"><span class="symbol">✳</span><div><small>MODELLO LOCALE</small><strong id="model">Qwen / Bionic</strong></div></div>
@@ -26,6 +27,7 @@
   <label class="toggle"><input id="reasoning" type="checkbox"><span class="switch"></span><span>Reasoning<small>Disattivato</small></span></label>
   <label class="toggle private"><input id="temporary" type="checkbox" checked><span class="switch"></span><span>Temporanea<small>Non archiviare</small></span></label>
 </section>
+<div id="focus-bar" class="focus-bar" hidden>Risultato nell’archivio <button id="latest" class="subtle">Torna agli ultimi messaggi</button></div>
 <div id="thread" class="thread" role="log" aria-live="polite">
   <div id="welcome" class="welcome"><div class="hero-icon">✳</div><div class="eyebrow">ASSISTENTE PERSONALE</div><h1>Come posso aiutarti?</h1><p>Scrivi una domanda, chiedi un calcolo, oppure esplora una nuova idea.</p>
    <div class="suggestions"><button data-prompt="Che ore sono a Tokyo?"><span>◷</span><strong>Che ore sono a Tokyo?</strong><small>Ora locale</small></button><button data-prompt="Mi descrivi cinque quartieri di Tokyo?"><span>✦</span><strong>Scopri Tokyo</strong><small>Conversazione</small></button><button data-prompt="Quanto fa 85 meno 25 più 32 per 17?"><span>∑</span><strong>Fai un calcolo</strong><small>Calcolatrice</small></button></div>
@@ -39,5 +41,8 @@
   <div class="footnote">Yuki può commettere errori. Le informazioni importanti vanno verificate.</div>
 </div>
 </main></div>
-<dialog id="rename-dialog"><form id="rename-form"><h2>Rinomina conversazione</h2><input id="rename-input" maxlength="100" required><div class="dialog-actions"><button type="button" id="cancel-rename" class="subtle">Annulla</button><button class="primary">Salva</button></div></form></dialog>
+<dialog id="rename-dialog"><form id="rename-form"><h2>Rinomina conversazione</h2><input id="rename-input" aria-label="Titolo" maxlength="100" required><p id="rename-error" class="error-text" role="alert"></p><div class="dialog-actions"><button type="button" id="cancel-rename" class="subtle">Annulla</button><button class="primary">Salva</button></div></form></dialog>
+<dialog id="session-dialog"><h2 id="session-dialog-title">Conversazione</h2><div class="session-actions"><button id="session-rename" class="subtle">Rinomina</button><button id="session-delete" class="subtle danger">Elimina</button><button id="session-close" class="subtle">Chiudi</button></div></dialog>
+<dialog id="delete-dialog"><h2>Elimina conversazione?</h2><p id="delete-description"></p><p id="delete-error" class="error-text" role="alert"></p><div class="dialog-actions"><button id="cancel-delete" class="subtle">Annulla</button><button id="confirm-delete" class="danger primary">Elimina</button></div></dialog>
+<dialog id="search-dialog" class="search-dialog"><h2 id="search-title">Cerca nei messaggi</h2><form id="search-form" class="search-form"><input id="search-query" type="search" maxlength="200" required placeholder="Parola o frase" aria-label="Parola o frase"><button class="primary" type="submit">Cerca</button></form><p id="search-status" class="empty" role="status"></p><div id="search-results" class="search-results"></div><div class="dialog-actions"><button id="search-prev" class="subtle" disabled>Indietro</button><button id="search-next" class="subtle" disabled>Avanti</button><button id="search-close" class="subtle">Chiudi</button></div></dialog>
 </body></html>

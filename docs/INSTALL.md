@@ -15,7 +15,7 @@ on a new machine expecting it to discover every dependency automatically.
 
 The public name is Yukikoe; the assistant is called Yuki. The command names,
 `YUKI_*` settings, LAN credentials and private data paths remain unchanged
-for compatibility with earlier releases. Version 0.7.2 needs no new
+for compatibility with earlier releases. Version 0.7.3 needs no new
 dependencies or database migration.
 
 ## Manual preparation (reference workflow)

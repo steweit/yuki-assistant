@@ -13,11 +13,13 @@ import subprocess
 import tempfile
 import threading
 import time
+import unicodedata
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
 from uuid import UUID
 from app.session import Session
+from app.memory import norm
 from agents.calculator import Calculator
 from agents.games_tool import GamesTool
 
@@ -98,6 +100,23 @@ class BorrowedSession(Session):
 
 class Cancelled(Exception): pass
 
+class ArchiveActionError(ValueError):
+    pass
+
+def snippet(body,query):
+    # Map a Unicode-casefolded search offset back to the original NFC text.
+    body=unicodedata.normalize("NFC",body)
+    at=body.casefold().find(query)
+    if at<0: return body[:240]
+    start=0; pos=0
+    for i,c in enumerate(body):
+        if pos+len(c.casefold())>at:
+            start=i;break
+        pos+=len(c.casefold())
+    left=max(0,start-75);right=min(len(body),start+max(150,len(query)+50))
+    return ("…" if left else "")+body[left:right]+("…" if right<len(body) else "")
+
+
 class ChatService:
     def __init__(self,owner,sara,gate,stream,web,time_tool,model):
         self.owner=owner; self.sara=sara; self.gate=gate; self.stream=stream
@@ -112,15 +131,69 @@ class ChatService:
          FROM sessions s JOIN copies c ON c.session=s.id WHERE c.policy='keep'
          ORDER BY last DESC LIMIT 200""")
 
-    def history(self,sid):
+    def history(self,sid,focus=None):
         sid=sid_value(sid)
+        if focus is not None: focus=sid_value(focus)
         db=self.owner.db
         def get():
             if db.session(sid)["policy"]!="keep": raise ValueError("Sessione non disponibile")
-            rows=db.rows("""SELECT m.role,m.body,t.state,t.route FROM messages m
-                JOIN turns t ON t.id=m.turn WHERE t.session=? ORDER BY t.seq DESC,m.seq DESC LIMIT 200""",sid)
-            return {"messages":list(reversed(rows)),"limited":len(rows)==200}
+            select="""SELECT m.id,m.role,m.body,t.state,t.route FROM messages m
+                JOIN turns t ON t.id=m.turn WHERE t.session=?"""
+            if focus:
+                point=db.one("""SELECT t.seq turn_seq,m.seq msg_seq FROM messages m
+                    JOIN turns t ON t.id=m.turn WHERE t.session=? AND m.id=?""",sid,focus)
+                pair=(point["turn_seq"],point["msg_seq"])
+                earlier=db.rows(select+" AND (t.seq,m.seq)<(?,?) ORDER BY t.seq DESC,m.seq DESC LIMIT 100",sid,*pair)
+                later=db.rows(select+" AND (t.seq,m.seq)>=(?,?) ORDER BY t.seq,m.seq LIMIT 101",sid,*pair)
+                return {"messages":list(reversed(earlier))+later,"limited":True,"focused":True}
+            rows=db.rows(select+" ORDER BY t.seq DESC,m.seq DESC LIMIT 201",sid)
+            return {"messages":list(reversed(rows[:200])),"limited":len(rows)>200}
         return self.owner.call(get)
+
+    def search(self,query,sid=None,offset=0):
+        if not isinstance(query,str) or not 1<=len(query.strip())<=200:
+            raise ArchiveActionError("Inserisci da 1 a 200 caratteri.")
+        if type(offset) is not int or not 0<=offset<=1000000:
+            raise ArchiveActionError("Pagina non valida.")
+        if sid is not None: sid=sid_value(sid)
+        needle=norm(query.strip())
+        db=self.owner.db
+        def get():
+            if sid and db.session(sid)["policy"]!="keep":
+                raise ArchiveActionError("Conversazione non disponibile.")
+            rows=db.rows("""SELECT s.id session,s.title,s.local_date,m.id message,m.role,m.body
+                FROM sessions s JOIN copies c ON c.session=s.id
+                JOIN turns t ON t.session=s.id JOIN messages m ON m.turn=t.id
+                WHERE c.policy='keep' AND t.state!='open'
+                AND (? IS NULL OR s.id=?) AND instr(normalize_text(m.body),?)>0
+                ORDER BY s.created DESC,s.id,t.seq,m.seq LIMIT 31 OFFSET ?""",sid,sid,needle,offset)
+            more=len(rows)>30
+            for r in rows[:30]: r["snippet"]=snippet(r.pop("body"),needle)
+            return {"results":rows[:30],"more":more,"offset":offset}
+        return self.owner.call(get)
+
+    def delete(self,sid,confirmed):
+        sid=sid_value(sid)
+        if confirmed is not True: raise ArchiveActionError("Conferma esplicita necessaria.")
+        if sid==self.owner.sid: raise ArchiveActionError("Sessione in uso nel Terminale: chiudila prima con /chiudi.")
+        db=self.owner.db
+        def erase():
+            row=db.session(sid)
+            if row["policy"]!="keep": raise ArchiveActionError("Conversazione non disponibile.")
+            if not row["closed"]: raise ArchiveActionError("Chiudi prima la sessione dal Terminale.")
+            if row["important"]: raise ArchiveActionError("Conversazione protetta. Rimuovi prima la protezione dal Terminale.")
+            if db.rows("SELECT 1 FROM revisions r JOIN messages m ON m.id=r.source JOIN turns t ON t.id=m.turn WHERE t.session=? LIMIT 1",sid):
+                raise ArchiveActionError("Gestisci prima i ricordi collegati nel Terminale.")
+            if db.sync(sid)!="ok":
+                raise ArchiveActionError("TXT non verificabile: risolvi il conflitto o usa /ripara prima di eliminare.")
+            result=db.remove(sid,erase=True,confirmed=True)
+            return result
+        result=self.owner.call(erase)
+        self.owner.publish()
+        if result!="removed":
+            raise ArchiveActionError("Eliminazione non completata: verifica /stato e /ripara nel Terminale. Non ripetere alla cieca.")
+        if self.owner.control: self.owner.control.clear_history()
+        return {"ok":True}
 
     def rename(self,sid,title):
         sid=sid_value(sid)
@@ -406,7 +479,7 @@ class ChatServer:
                     elif p.path=="/api/bootstrap":
                         self.send_data(200,{"token":app.service.token,"model":app.service.model,"sessions":app.service.list_sessions()})
                     elif p.path=="/api/sessions":self.send_data(200,app.service.list_sessions())
-                    elif p.path=="/api/history":self.send_data(200,app.service.history(parse_qs(p.query).get("id",[""])[0]))
+                    elif p.path=="/api/history":self.send_data(200,app.service.history(parse_qs(p.query).get("id",[""])[0],parse_qs(p.query).get("focus",[None])[0]))
                     else:self.send_data(404,{"error":"Non trovato"})
                 except (ValueError,KeyError):self.send_data(400,{"error":"Sessione non disponibile"})
                 except Exception:self.send_data(500,{"error":"Archivio non disponibile"})
@@ -424,11 +497,23 @@ class ChatServer:
                     try: stopped=(app.service.stop_audio if path=="/api/stop-audio" else app.service.stop)(sid_value(obj.get("request_id")))
                     except (ValueError,TypeError): self.send_data(400,{"error":"ID richiesta non valido"});return
                     self.send_data(200,{"stopped":stopped});return
-                if path not in ("/api/send","/api/rename"):
+                if path=="/api/search":
+                    try:self.send_data(200,app.service.search(obj.get("query"),obj.get("session"),obj.get("offset",0)))
+                    except ArchiveActionError as e:self.send_data(400,{"error":str(e)})
+                    except (ValueError,TypeError,KeyError):self.send_data(400,{"error":"Ricerca non valida"})
+                    except Exception:self.send_data(500,{"error":"Archivio non disponibile"})
+                    return
+                if path not in ("/api/send","/api/rename","/api/delete"):
                     self.send_data(404,{"error":"Non trovato"});return
                 if not app.service.gate.acquire(blocking=False):
                     self.send_data(409,{"error":"Yuki è già occupata. Attendi il termine della richiesta."});return
                 try:
+                    if path=="/api/delete":
+                        try:self.send_data(200,app.service.delete(obj.get("session"),obj.get("confirmed")))
+                        except ArchiveActionError as e:self.send_data(400,{"error":str(e)})
+                        except (ValueError,TypeError,KeyError):self.send_data(400,{"error":"Conversazione non disponibile"})
+                        except Exception:self.send_data(500,{"error":"Eliminazione non completata; verifica /stato nel Terminale."})
+                        return
                     if path=="/api/rename":
                         app.service.rename(obj.get("session"),obj.get("title",""))
                         self.send_data(200,{"ok":True});return

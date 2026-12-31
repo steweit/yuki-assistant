@@ -24,6 +24,13 @@ request metrics are excluded from the diagnostic export. Current hardware
 samples are still visible. These controls do not erase terminal scrollback,
 browser content, operating-system caches or independent inference-server logs.
 
+Authorized Chat clients can search archived contents and delete eligible
+closed sessions after confirmation. Only grant access to trusted clients.
+Deletion removes the active SQLite records and TXT copy, not external backups,
+other clients’ displayed content, traces in caches, or forensic storage remnants.
+After an archived deletion, conversation history in the Control Center is cleared
+from RAM; aggregate counters remain.
+
 Web search and geocoding are optional network services. Sending personal
 information to them or configuring a remote inference URL changes the privacy
 boundary. First-time model/voice preparation also involves downloads.

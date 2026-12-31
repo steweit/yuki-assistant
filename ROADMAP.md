@@ -14,6 +14,7 @@ Milestones are proposals, not delivery dates.
 - [x] Calculator and time-zone tools
 - [x] Control Center, in-app wiki, runtime telemetry
 - [x] Yukikoe public identity and temporary-session numeric telemetry (0.7.2)
+- [x] Archived message search and guarded conversation deletion in Chat (0.7.3)
 - [x] Optional LAN HTTPS and local-only default
 - [x] Regression tests, migrations and backup/recovery scripts
 
@@ -24,7 +25,9 @@ Milestones are proposals, not delivery dates.
 - [ ] **Web search:** reliable provider configuration, source attribution and
   failure handling; distinguish online evidence from model knowledge.
 - [ ] **Memory UI:** browse, search, correct and remove saved facts, decisions
-  and sessions; safe exports and imports.
+  and remaining session management; safe exports and imports.
+- [ ] Web microphone input (0.7.4, planned).
+- [ ] Web attachments (0.7.5, planned).
 - [x] Updated public screenshots for the Yukikoe identity.
 - [ ] **Public installation:** clean bootstrap without a private inventory;
   reproducible dependency pins and instructions for compatible backends.

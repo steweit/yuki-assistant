@@ -1,0 +1,32 @@
+YUKIKOE 0.7.3 — Ricerca e gestione delle conversazioni
+
+Nessuna nuova dipendenza, migrazione o modifica ai percorsi privati.
+Il nome conversazionale resta Yuki. Aggiornare a processo fermo.
+
+CHAT
+- Filtra per titolo: lista delle sessioni recenti.
+- Cerca nei messaggi: intero archivio SQLite, parole o frasi letterali,
+  senza distinzione di maiuscole/minuscole, risultati a pagine di 30.
+  Fare clic su un risultato per aprire il messaggio nel suo contesto.
+  Usare Torna agli ultimi messaggi per riprendere la conversazione.
+- Lente in alto: ricerca nella conversazione corrente. Se temporanea,
+  cerca soltanto nel browser; non invia la ricerca al server.
+- Elimina (in alto o menu ⋯ a sinistra): richiede conferma.
+  Rimuove la sessione da SQLite e il TXT dopo verifica. Non elimina
+  backup esterni, copie su altri client o residui forensi.
+- Non è consentito eliminare sessioni aperte, protette, collegate a
+  ricordi, in conflitto con il TXT o attive nel Terminale.
+  In caso di errore di sincronizzazione consultare /stato e /ripara.
+- Svuotare una chat temporanea cancella messaggi e contesto del client.
+  Non elimina i ricordi archivistici. Le metriche aggregate restano.
+- L'eliminazione archiviata azzera le richieste recenti e l'ultima
+  misurazione del Control Center in RAM; i totali aggregati restano.
+
+COLLAUDO
+  python -m unittest discover -s tests -v
+  python yuki_tools.py verify
+  python yuki_voice.py --lan
+Usare una conversazione di prova, mai dati importanti, per collaudare
+l'eliminazione. Verificare che non compaia più in ricerca e nella lista
+dopo aggiornamento pagina. Provare anche ricerca in temporanea.
+Microfono e allegati dal browser restano pianificati.

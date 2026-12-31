@@ -1,4 +1,4 @@
-# Yukikoe Personal Assistant — 0.7.2
+# Yukikoe Personal Assistant — 0.7.3
 
 Assistente personale locale per macOS: voce, chat, strumenti deterministici,
 memoria SQLite e TXT, monitoraggio, gestione separata dei dati privati.
@@ -49,6 +49,17 @@ working directory. Non pubblicare data/, venv, log, password, certificati,
 inventari, modelli o backup. Il codice originale del progetto è distribuito con licenza MIT. Le dipendenze
 e i modelli mantengono le proprie licenze. Vedi ../SECURITY.md.
 
+## Ricerca ed eliminazione dalla Chat
+
+- Cerca nei messaggi: ricerca nell’intero archivio SQLite, anche oltre i 200
+  messaggi più recenti. Il filtro dei titoli resta separato.
+- Lente in alto: ricerca nella conversazione corrente; in temporanea solo
+  nei messaggi presenti nel browser. Nessun invio al modello.
+- Elimina in alto oppure ⋯ nella lista: conferma esplicita, rimozione SQLite
+  e TXT. Sessioni aperte, protette o collegate a ricordi non sono eliminabili.
+- I backup esterni restano; non è una cancellazione forense. Dopo una
+  eliminazione archiviata viene svuotata la cronologia RAM del Control Center.
+
 ## Telemetria e privacy
 
 In temporanea si mostrano richiesta numerica corrente/ultima, ultima inferenza
@@ -60,6 +71,8 @@ ricordi confermati dalla Chat.
 
 ## Collaudo
 `python -m unittest discover -s tests -v`
+
+La 0.7.3 aggiunge ricerca ed eliminazione delle conversazioni dal browser.
 
 La 0.7.2 introduce il marchio Yukikoe e la telemetria temporanea. Vedi Leggimi 0.7.2.txt.
 

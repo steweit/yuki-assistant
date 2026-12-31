@@ -79,6 +79,92 @@ class TestChat(unittest.TestCase):
         self.assertEqual(ev[-1]["type"],"done",ev)
         self.assertEqual(len(self.get("/api/history?id="+sid)["messages"]),4)
         self.assertEqual(self.seen[-1][3][0][-1]["content"],"Risposta di prova.")
+    def test_search_archive_scope_unicode_and_focus(self):
+        one=self.send("Caffè e Straße [test] 日本語",temporary=False)[0]["id"]
+        two=self.send("Altro caffè",temporary=False)[0]["id"]
+        self.send("Caffè PRIVATE_ONLY")
+        r=self.post("/api/search",{"query":"CAFFE\u0300"})
+        self.assertEqual({x["session"] for x in r["results"]},{one,two})
+        self.assertNotIn("PRIVATE_ONLY",json.dumps(r))
+        self.assertTrue(all("body" not in x for x in r["results"]))
+        for query in ("STRASSE","[test]","日本語"):
+            result=self.post("/api/search",{"query":query,"session":one})["results"]
+            self.assertEqual(len(result),1)
+            self.assertEqual(result[0]["session"],one)
+            self.assertTrue(result[0]["snippet"])
+        hit=self.post("/api/search",{"query":"Risposta","session":two})["results"][0]
+        self.assertEqual(hit["role"],"assistant")
+        focused=self.get("/api/history?id="+two+"&focus="+hit["message"])
+        self.assertTrue(focused["focused"])
+        self.assertIn(hit["message"],[x["id"] for x in focused["messages"]])
+        with self.assertRaises(urllib.error.HTTPError) as e:
+            self.get("/api/history?id="+one+"&focus="+hit["message"])
+        self.assertEqual(e.exception.code,400)
+        for obj in ({"query":""},{"query":"a","offset":-1},{"query":"x"*201},{"query":"x","offset":True}):
+            with self.assertRaises(urllib.error.HTTPError) as e:self.post("/api/search",obj)
+            self.assertEqual(e.exception.code,400)
+        with self.assertRaises(urllib.error.HTTPError) as e:self.post("/api/search",{"query":"caffè"},token=False)
+        self.assertEqual(e.exception.code,403)
+
+    def test_search_older_than_latest_and_pagination(self):
+        db=self.owner.db
+        def fixture():
+            sid=db.new("Archive")
+            for i in range(108):
+                tid=db.begin(sid,"needle old" if i==0 else "needle "+str(i),defer=True)
+                db.save(tid,"reply",defer=True)
+            db.configure(sid,closed=True)
+            return sid
+        sid=self.owner.call(fixture)
+        first=self.post("/api/search",{"query":"needle","session":sid})
+        self.assertEqual(len(first["results"]),30);self.assertTrue(first["more"])
+        second=self.post("/api/search",{"query":"needle","session":sid,"offset":30})
+        self.assertNotEqual(first["results"][0]["message"],second["results"][0]["message"])
+        old=first["results"][0]["message"]
+        self.assertNotIn(old,[x["id"] for x in self.get("/api/history?id="+sid)["messages"]])
+        self.assertIn(old,[x["id"] for x in self.get("/api/history?id="+sid+"&focus="+old)["messages"]])
+
+    def test_delete_closed_archive_and_txt(self):
+        sid=self.send("DELETE_FIXTURE",temporary=False)[0]["id"]
+        keep=self.send("KEEP_FIXTURE",temporary=False)[0]["id"]
+        db=self.owner.db
+        path=self.owner.call(db.file,sid)
+        self.assertTrue(path.exists())
+        for obj,token,code in (({"session":sid},True,400),({"session":sid,"confirmed":"true"},True,400),({"session":sid,"confirmed":True},False,403)):
+            with self.assertRaises(urllib.error.HTTPError) as e:self.post("/api/delete",obj,token=token)
+            self.assertEqual(e.exception.code,code)
+        with self.gate:
+            with self.assertRaises(urllib.error.HTTPError) as e:self.post("/api/delete",{"session":sid,"confirmed":True})
+            self.assertEqual(e.exception.code,409)
+        self.assertTrue(path.exists())
+        self.assertTrue(self.post("/api/delete",{"session":sid,"confirmed":True})["ok"])
+        self.assertFalse(path.exists())
+        self.assertEqual([x["id"] for x in self.get("/api/sessions")],[keep])
+        self.assertEqual(self.post("/api/search",{"query":"DELETE_FIXTURE"})["results"],[])
+        self.assertFalse(self.owner.call(db.rows,"SELECT * FROM turns WHERE session=?",sid))
+        self.assertTrue(self.owner.call(db.file,keep).exists())
+        self.assertEqual(self.owner.control.snapshot()["recent"],[])
+
+    def test_delete_protected_connected_active_conflict(self):
+        db=self.owner.db
+        important=self.send("Protected fixture",temporary=False)[0]["id"]
+        self.owner.call(db.configure,important,important=True)
+        linked=self.send("Linked fixture",temporary=False)[0]["id"]
+        source=self.get("/api/history?id="+linked)["messages"][0]["id"]
+        self.owner.call(db.remember,"fact","fixture","value","sample",source=source,confirmed=True)
+        conflict=self.send("Conflict fixture",temporary=False)[0]["id"]
+        conflict_path=self.owner.call(db.file,conflict)
+        conflict_path.write_text("external edit")
+        self.owner.new("Terminal fixture")
+        active=self.owner.sid
+        for sid,part in ((important,"protetta"),(linked,"ricordi collegati"),(conflict,"TXT"),(active,"Terminale")):
+            with self.assertRaises(urllib.error.HTTPError) as e:self.post("/api/delete",{"session":sid,"confirmed":True})
+            self.assertEqual(e.exception.code,400)
+            self.assertIn(part,json.load(e.exception)["error"])
+            self.assertEqual(self.owner.call(db.session,sid)["policy"],"keep")
+        self.assertEqual(conflict_path.read_text(),"external edit")
+        self.assertTrue(self.owner.call(db.file,linked).exists())
+
     def test_games_without_inference(self):
         import csv
         from agents.games_db import HEADER, initial_import

@@ -1,5 +1,15 @@
 # Yukikoe changelog
 
+## 0.7.3 — 2026-12-31
+
+- Search archived message contents globally or within a conversation, with
+  pagination and navigation to older matching messages.
+- Search temporary messages locally in the browser.
+- Rename and delete conversations from the sidebar; delete from the header.
+- Require explicit confirmation and protect open, important and memory-linked
+  sessions; verify TXT consistency before deletion.
+- No database migrations or new dependencies.
+
 ## 0.7.2 — 2026-12-31
 
 - Public identity renamed to Yukikoe; Yuki remains the assistant's name and

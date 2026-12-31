@@ -3,7 +3,7 @@
 **A local-first personal AI assistant for macOS.** Voice, chat, persistent memory,
 deterministic tools and system monitoring — with a replaceable inference backend.
 
-**Status:** experimental, in active development · version **0.7.2**.
+**Status:** experimental, in active development · version **0.7.3**.
 
 Formerly published as Yuki Assistant. Yukikoe is the project name; Yuki remains
 the assistant's conversational name and the internal technical prefix. Existing
@@ -19,7 +19,9 @@ data are kept separate so that the model can be replaced without migrating the
 user's memory or collection.
 
 - **Yukikoe Chat:** streaming text, optional speech, three response profiles,
-  configurable reasoning, archived and temporary conversations.
+  configurable reasoning, archived and temporary conversations. Search saved messages
+  across the archive or within a chat, jump to matches, and delete closed
+  unprotected conversations after explicit confirmation.
 - **Voice console:** offline speech recognition with TinyASR; Kokoro speech
   synthesis for Italian, English and Japanese; interruptible responses.
 - **Memory:** SQLite plus original text transcripts, personal facts and decisions.

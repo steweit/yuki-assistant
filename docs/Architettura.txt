@@ -1,4 +1,4 @@
-ARCHITETTURA YUKIKOE 0.7.2
+ARCHITETTURA YUKIKOE 0.7.3
 Il nome pubblico è Yukikoe; Yuki resta il nome conversazionale e il
 prefisso tecnico storico. Nessun cambio a CLI, API, credenziali, var.
 ambiente, schema o percorsi dati.
@@ -40,3 +40,10 @@ telemetry espone solo numeri ammessi e stati enumerati, senza ID o timestamp
 della richiesta. Conserva richiesta attiva/ultima e ultima inferenza, più
 totali aggregati in RAM. L'export usa soltanto dati di sistema e richieste
 archiviate. Nessuna modifica alla persistenza di conversazioni e ricordi.
+
+0.7.3: Chat ricerca messaggi archiviati con query SQLite parametrizzate e
+normalizzazione Unicode, senza LLM. POST autenticati; risultati paginati.
+La ricerca temporanea resta nel browser. La vista focalizzata è in sola
+lettura finché non si torna ai messaggi recenti. Eliminazione via gate e
+worker SQLite: verifiche sessione, protezione, ricordi, TXT, quindi Archive.remove.
+Nessun cambio schema. La cronologia RAM del Control Center viene azzerata.
