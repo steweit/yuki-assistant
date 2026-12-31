@@ -95,3 +95,96 @@ def normalize_image(name, mime, data):
             return ImageAttachment(name, final_mime, normalized, *clean.size)
     except (UnidentifiedImageError, OSError, SyntaxError, Image.DecompressionBombError, Image.DecompressionBombWarning):
         raise ValueError("File immagine non leggibile o non sicuro.") from None
+
+
+# Documents and images share the single-attachment contract, but documents are
+# never sent as binary to the inference backend.
+MAX_DOCUMENT_BYTES = 10 * 1024 * 1024
+MAX_ATTACHMENT_ENCODED = 4 * ((MAX_DOCUMENT_BYTES + 2) // 3)
+DOCUMENT_MIMES = {
+    ".pdf": ("application/pdf", "pdf"),
+    ".docx": ("application/vnd.openxmlformats-officedocument.wordprocessingml.document", "docx"),
+    ".xlsx": ("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "xlsx"),
+    ".csv": ("text/csv", "csv"),
+    ".txt": ("text/plain", "txt"), ".text": ("text/plain", "txt"),
+    ".md": ("text/markdown", "md"), ".markdown": ("text/markdown", "md"),
+    ".json": ("application/json", "json"),
+}
+
+@dataclass(frozen=True)
+class DocumentAttachment:
+    name: str
+    mime: str
+    data: bytes
+    text: str
+    truncated: bool
+    ocr_pages: tuple
+    warnings: bool
+    width: int = 0
+    height: int = 0
+
+    @property
+    def sha256(self):
+        return hashlib.sha256(self.data).hexdigest()
+
+    @property
+    def notice(self):
+        notices=[]
+        if self.truncated:
+            notices.append("Documento analizzato solo in parte (limite di estrazione).")
+        if self.ocr_pages:
+            notices.append("OCR non ancora disponibile; pagine candidate: "+", ".join(map(str,self.ocr_pages))+".")
+        if self.warnings and not notices:
+            notices.append("L'estrazione ha segnalato possibili contenuti non leggibili.")
+        return " ".join(notices)
+
+
+def parse_attachments(raw):
+    if not isinstance(raw,list) or len(raw)>1:
+        raise ValueError("È ammesso un solo allegato per messaggio.")
+    if not raw:
+        return ()
+    obj=raw[0]
+    if not isinstance(obj,dict) or set(obj)!={"name","mime","data"}:
+        raise ValueError("Allegato non valido.")
+    if obj["mime"] in MIMES.values():
+        return parse_images(raw)
+    from pathlib import Path
+    import json
+    import subprocess
+    import sys
+    name,mime,encoded=obj["name"],obj["mime"],obj["data"]
+    if not isinstance(name,str) or not 1<=len(name.strip())<=120:
+        raise ValueError("Nome allegato non valido.")
+    name=unicodedata.normalize("NFC",name.strip())
+    if "/" in name or "\\" in name or any(unicodedata.category(c).startswith("C") for c in name):
+        raise ValueError("Nome allegato non valido.")
+    expected=DOCUMENT_MIMES.get(Path(name).suffix.lower())
+    if not expected or mime not in (expected[0],"application/octet-stream"):
+        raise ValueError("Formato documento non supportato o MIME incoerente.")
+    if not isinstance(encoded,str) or not 1<=len(encoded)<=MAX_ATTACHMENT_ENCODED:
+        raise ValueError("Documento troppo grande (massimo 10 MiB).")
+    try:
+        data=base64.b64decode(encoded,validate=True)
+    except (ValueError,TypeError):
+        raise ValueError("Codifica documento non valida.") from None
+    if not 1<=len(data)<=MAX_DOCUMENT_BYTES:
+        raise ValueError("Documento vuoto o troppo grande (massimo 10 MiB).")
+    try:
+        worker=subprocess.run([sys.executable,"-m","app.document_tool"],
+            input=json.dumps(name).encode()+b"\n"+data,stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,timeout=30,check=True,
+            cwd=Path(__file__).resolve().parent.parent)
+        if len(worker.stdout)>256000:
+            raise ValueError("Risultato estrazione troppo grande.")
+        result=json.loads(worker.stdout)
+    except subprocess.TimeoutExpired:
+        raise ValueError("Tempo massimo di estrazione superato (30 secondi).") from None
+    except (OSError,subprocess.CalledProcessError,UnicodeError,ValueError):
+        raise ValueError("Estrazione documentale non riuscita.") from None
+    if result.get("error"):
+        raise ValueError(result["error"])
+    if result.get("format")!=expected[1]:
+        raise ValueError("Il contenuto non corrisponde all'estensione del documento.")
+    return (DocumentAttachment(name,expected[0],data,result["text"],result["truncated"],
+                               tuple(result["ocr_pages"]),result["warnings"]),)

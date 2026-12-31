@@ -20,7 +20,7 @@ from urllib.parse import urlsplit, parse_qs
 from uuid import UUID
 from app.session import Session
 from app.memory import norm
-from app.attachments import parse_images, MAX_ENCODED, local_endpoint
+from app.attachments import parse_attachments, MAX_ATTACHMENT_ENCODED, local_endpoint, DocumentAttachment
 from agents.calculator import Calculator
 from agents.games_tool import GamesTool
 
@@ -33,7 +33,7 @@ ASSETS={"/":("index.html","text/html; charset=utf-8"),"/chat.css":("chat.css","t
 PROFILES=("rapid","balanced","deep")
 VOICES=("sara","alice","silenziosa")
 MAX_BODY=100_000
-MAX_SEND_BODY=MAX_BODY + MAX_ENCODED + 4096
+MAX_SEND_BODY=MAX_BODY + MAX_ATTACHMENT_ENCODED + 4096
 
 def hash_password(password,salt):
     return hashlib.pbkdf2_hmac("sha256",password.encode("utf-8"),salt,200_000).hex()
@@ -241,12 +241,12 @@ class ChatService:
         if not isinstance(obj,dict): raise ValueError("Richiesta non valida")
         q=obj.get("message","")
         if not isinstance(q,str) or len(q)>12000: raise ValueError("Testo non valido o troppo lungo (max 12000 caratteri)")
-        images=parse_images(obj.get("attachments",[]))
+        images=parse_attachments(obj.get("attachments",[]))
         if images:
             local_endpoint(API_URL)
         if not q.strip():
             if not images: raise ValueError("Testo vuoto.")
-            q="Descrivi l'immagine allegata."
+            q="Analizza il documento allegato." if isinstance(images[0],DocumentAttachment) else "Descrivi l'immagine allegata."
         profile=obj.get("profile","balanced"); voice=obj.get("voice","silenziosa")
         temporary=obj.get("temporary",True); reasoning=obj.get("reasoning",False)
         if profile not in PROFILES or voice not in VOICES or type(temporary)!=bool or type(reasoning)!=bool: raise ValueError("Impostazioni non valide")
@@ -312,7 +312,11 @@ class ChatService:
                 session.sid=self.owner.call(self.owner.db.new,q[:70])
             session.begin(q,"text",route,self.model if route in ("web","qwen") else None,attachments=images)
             send("session",id=session.sid,route=route)
-            if images: send("status",text="Analisi immagine locale…")
+            document=next((a for a in images if isinstance(a,DocumentAttachment)),None)
+            if images: send("status",text="Analisi documento locale…" if document else "Analisi immagine locale…")
+            if document and not document.text.strip():
+                from types import SimpleNamespace
+                result=SimpleNamespace(answer="Non è stato possibile estrarre testo leggibile dal documento.")
             if control: control.route(route)
             if route=="games":
                 send("status",text="Ricerca nel catalogo locale…")
@@ -342,6 +346,10 @@ class ChatService:
             finally:
                 if hasattr(gen,"close"): gen.close()
             if not answer.strip(): raise RuntimeError("Risposta vuota")
+            if document and document.notice:
+                suffix="\n\n"+document.notice
+                answer+=suffix
+                send("delta",text=suffix)
             elapsed=time.perf_counter()-llm_start
             if control and result is None:
                 # Some engines return usage only via info; updating is idempotent.
@@ -467,9 +475,10 @@ class ChatServer:
                 self.send_header("Referrer-Policy","no-referrer")
                 self.send_header("X-Frame-Options","DENY")
                 self.send_header("Content-Security-Policy","default-src 'self'; script-src 'self'; style-src 'self'; media-src 'self' blob:; img-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
-            def send_data(self,status,body,content="application/json; charset=utf-8",auth=False):
+            def send_data(self,status,body,content="application/json; charset=utf-8",auth=False,download=False):
                 if not isinstance(body,bytes):body=json.dumps(body,ensure_ascii=False).encode()
                 self.send_response(status);self.headers_safe()
+                if download:self.send_header("Content-Disposition","attachment")
                 if auth:self.send_header("WWW-Authenticate",'Basic realm="Yuki Chat", charset="UTF-8"')
                 self.send_header("Content-Type",content);self.send_header("Content-Length",str(len(body)));self.end_headers();self.wfile.write(body)
             def check(self,write=False):
@@ -541,7 +550,7 @@ class ChatServer:
                     if path=="/api/attachment":
                         try:
                             mime,data=app.service.attachment(obj.get("session"),obj.get("attachment"))
-                            self.send_data(200,data,mime)
+                            self.send_data(200,data,mime,download=not mime.startswith("image/"))
                         except (ValueError,TypeError,KeyError):
                             self.send_data(404,{"error":"Allegato non disponibile"})
                         return

@@ -89,15 +89,15 @@ class AttachmentTests(unittest.TestCase):
                 validate(db);db.backup(dst);validate(dst)
             (snap/"sha256.txt").write_text(digest((snap/"snapshot.db").read_bytes()))
             with Archive(root) as a:
-                self.assertEqual(a.db.execute("PRAGMA user_version").fetchone()[0],2)
+                self.assertEqual(a.db.execute("PRAGMA user_version").fetchone()[0],3)
                 self.assertEqual(p.read_bytes(),before)
                 self.assertEqual(a.rows("SELECT * FROM attachments"),[])
-                self.assertEqual(a.rows("SELECT version FROM migrations ORDER BY version"),[{"version":1},{"version":2}])
+                self.assertEqual(a.rows("SELECT version FROM migrations ORDER BY version"),[{"version":1},{"version":2},{"version":3}])
             with Archive(root) as a:self.assertEqual(p.read_bytes(),before)
             restored=Path(d)/"restored";restore(snap,restored)
             with Archive(restored) as a:
                 self.assertEqual(a.file(sid).read_bytes(),before)
-                self.assertEqual(a.db.execute("PRAGMA user_version").fetchone()[0],2)
+                self.assertEqual(a.db.execute("PRAGMA user_version").fetchone()[0],3)
 
     def test_archive_atomic_backup_delete(self):
         a_image,=parse_images([image_obj()])

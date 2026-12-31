@@ -77,3 +77,10 @@ yuki_games.py
 yuki_migrate.py
 yuki_tools.py
 yuki_voice.py
+app/document_tool.py
+docs/requirements_documents.txt
+docs/requirements_documents_test.txt
+docs/Fase_0.7.4_2B.md
+scripts/check_document_chat.py
+tests/test_document_tool.py
+tests/test_document_chat.py

@@ -11,8 +11,8 @@ import sqlite3
 import unicodedata
 
 VERSION = "0.6.3.2"
-SCHEMA = 2
-SUPPORTED_SCHEMAS = (1, 2)
+SCHEMA = 3
+SUPPORTED_SCHEMAS = (1, 2, 3)
 APP = 1498762057
 ATTACHMENT_DDL = """CREATE TABLE attachments(
  id TEXT PRIMARY KEY, message TEXT NOT NULL REFERENCES messages ON DELETE CASCADE,
@@ -21,6 +21,16 @@ ATTACHMENT_DDL = """CREATE TABLE attachments(
  height INTEGER NOT NULL CHECK(height BETWEEN 1 AND 2048),
  sha256 TEXT NOT NULL CHECK(length(sha256)=64),
  data BLOB NOT NULL CHECK(length(data) BETWEEN 1 AND 4194304), UNIQUE(message));"""
+DOCUMENT_ATTACHMENT_DDL = """CREATE TABLE attachments(
+ id TEXT PRIMARY KEY, message TEXT NOT NULL REFERENCES messages ON DELETE CASCADE,
+ name TEXT NOT NULL, mime TEXT NOT NULL, width INTEGER NOT NULL, height INTEGER NOT NULL,
+ sha256 TEXT NOT NULL CHECK(length(sha256)=64), data BLOB NOT NULL,
+ CHECK((mime IN ('image/png','image/jpeg') AND width BETWEEN 1 AND 2048
+        AND height BETWEEN 1 AND 2048 AND length(data) BETWEEN 1 AND 4194304)
+       OR (mime IN ('application/pdf','application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','text/csv','text/plain','text/markdown',
+        'application/json') AND width=0 AND height=0 AND length(data) BETWEEN 1 AND 10485760)),
+ UNIQUE(message));"""
 DDL = """
 CREATE TABLE sessions(
  id TEXT PRIMARY KEY, title TEXT NOT NULL, project TEXT NOT NULL,
@@ -57,7 +67,7 @@ CREATE TABLE excluded_turns(turn TEXT PRIMARY KEY REFERENCES turns ON DELETE CAS
 CREATE TABLE changes(at TEXT, action TEXT, entity TEXT);
 CREATE TABLE preferences(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE migrations(version INTEGER PRIMARY KEY, applied TEXT NOT NULL);
-""" + ATTACHMENT_DDL
+""" + DOCUMENT_ATTACHMENT_DDL
 
 def now():
     return datetime.now(timezone.utc).isoformat()
@@ -129,8 +139,17 @@ class Archive:
                 # Additive, transactional; no changes to existing rows or TXT digests.
                 with self.tx():
                     db.execute(ATTACHMENT_DDL)
-                    db.execute("INSERT INTO migrations VALUES(?,?)",(SCHEMA,now()))
-                    db.execute(f"PRAGMA user_version={SCHEMA}")
+                    db.execute("INSERT INTO migrations VALUES(?,?)",(2,now()))
+                    db.execute("PRAGMA user_version=2")
+                version=2
+            if version == 2:
+                with self.tx():
+                    db.execute("ALTER TABLE attachments RENAME TO attachments_v2")
+                    db.execute(DOCUMENT_ATTACHMENT_DDL)
+                    db.execute("INSERT INTO attachments SELECT * FROM attachments_v2")
+                    db.execute("DROP TABLE attachments_v2")
+                    db.execute("INSERT INTO migrations VALUES(?,?)",(3,now()))
+                    db.execute("PRAGMA user_version=3")
             db.execute("SELECT id,message,name,mime,width,height,sha256,data FROM attachments LIMIT 0")
             with self.tx():
                 for row in self.rows("SELECT DISTINCT session FROM turns WHERE state='open'"):
@@ -292,7 +311,7 @@ class Archive:
             JOIN messages m ON m.id=a.message JOIN turns t ON t.id=m.turn
             JOIN copies c ON c.session=t.session
             WHERE t.session=? AND a.id=? AND c.policy='keep' AND t.state!='open'""",sid,aid)
-        if digest(row["data"])!=row["sha256"]: raise ValueError("Immagine non integra.")
+        if digest(row["data"])!=row["sha256"]: raise ValueError("Allegato non integro.")
         return row["mime"],row["data"]
 
     def file(self,sid):
@@ -536,7 +555,7 @@ def validate(db):
         db.execute("pragma integrity_check").fetchone()[0]!='ok' or
         db.execute("pragma foreign_key_check").fetchone()):
         raise ValueError("Backup non valido")
-    if db.execute("PRAGMA user_version").fetchone()[0]==2:
+    if db.execute("PRAGMA user_version").fetchone()[0]in (2,3):
         for data,expected in db.execute("SELECT data,sha256 FROM attachments"):
             if digest(data)!=expected:
                 raise ValueError("Allegato non integro nel backup")
