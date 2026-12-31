@@ -4,7 +4,7 @@
 const YUKI_GUIDE={
  modules:[
   {id:"mod-games",icon:"▦",name:"Videogiochi",version:"0.7.0",active:true,summary:"Catalogo locale delle edizioni possedute, console e lingue.",tasks:["Import CSV / catalogo precedente e verifica dei conteggi","Ricerca per titolo, piattaforma, lingua ed edizione","Foto personali facoltative: file esterni con riferimenti nel database"]},
-  {id:"mod-notes",icon:"◧",name:"Note / Obsidian",version:"Futura",summary:"Note in testo semplice e documentazione delle versioni.",tasks:["Configurazione del vault autorizzato","Una nota per ogni nuova versione Yuki","Ricerca e scrittura controllata di note"]},
+  {id:"mod-notes",icon:"◧",name:"Note / Obsidian",version:"Futura",summary:"Note in testo semplice e documentazione delle versioni.",tasks:["Configurazione del vault autorizzato","Una nota per ogni nuova versione Yukikoe","Ricerca e scrittura controllata di note"]},
   {id:"mod-finance",icon:"€",name:"Finanze",version:"0.9",summary:"Archivio dei movimenti, dei conti e delle spese da Excel.",tasks:["Analisi del foglio originale e import di prova","Categorie, valuta e importi esatti; verifica dei totali","Ricerca spese per importo e periodo, collegamento ai documenti"]},
   {id:"mod-food",icon:"◉",name:"Alimentazione",version:"0.9",summary:"Diario personale e registrazioni dal foglio Excel esistente.",tasks:["Analisi del formato originale e import conservativo","Registrazioni di pasti e misure, senza inventare dati","Storico, correzioni ed esportazione"]},
   {id:"mod-japanese",icon:"文",name:"Giapponese",version:"Da definire",summary:"Supporto allo studio, al lessico e alla grammatica Tobira.",tasks:["Progettare il database di studio partendo dai materiali autorizzati","Ricerca lessico, grammatica e frasi con riferimenti alla pagina","Tracciare progressi, errori e ripassi"]},
@@ -30,11 +30,12 @@ const YUKI_GUIDE={
   ["0.6.3","SQLite e memoria persistente","done","SQLite e TXT, sessioni, ricordi confermati, decisioni, ricerca, backup. In collaudo sul Mac."],
   ["0.6.3.1","Importazione e portabilità","planned","Import ChatGPT, allegati, formati strutturati e migrazioni."],
   ["0.6.3.2","Ora e ricerca Internet","done","Ora esatta locale e ricerca Tavily / SearXNG. Prima integrazione in collaudo."],
-  ["0.6.4","Yuki Chat","done","Chat separata, profili, reasoning, voce nel browser, sessioni archiviate e temporanee; collaudo Mac."],
+  ["0.6.4","Yukikoe Chat","done","Chat separata, profili, reasoning, voce nel browser, sessioni archiviate e temporanee; collaudo Mac."],
   ["0.6.5","Struttura modulare","done","Sorgenti separati da dati privati, nomi stabili e preparazione GitHub."],
   ["Futura","Obsidian","planned","Note locali, documentazione versionata e registro di progetto."],
   ["0.7.0","Collezione videogiochi","done","Ricerca locale da Chat e voce, edizioni, conteggi, generi e lingue importati. Modifiche, foto e verifica metadati successive."],
-  ["0.7.1","Sintesi multilingue e interruzione","current","Kokoro italiano, inglese e giapponese con modello condiviso, Stop audio, riepiloghi vocali. Collaudo acustico sul Mac necessario."],
+  ["0.7.1","Sintesi multilingue e interruzione","done","Kokoro italiano, inglese e giapponese con modello condiviso, Stop audio, riepiloghi vocali. Collaudo acustico sul Mac necessario."],
+  ["0.7.2","Identità Yukikoe e telemetria privata","current","Nuova identità pubblica, compatibilità Yuki, token e latenze in RAM anche in temporanea, senza cronologia."],
   ["0.8.0","Verifica avanzata e agenti Internet","planned","Controllo incrociato delle fonti, mappe e attività specializzate."],
   ["0.9","Finanze e alimentazione","planned","Import dei fogli Excel reali in archivi distinti, controlli ed esportazioni."],
   ["0.10","Documenti","planned","PDF, archivio e collegamento ai movimenti verificati."],
@@ -54,7 +55,7 @@ const YUKI_GUIDE={
  ],
  wiki:[
   {name:"Avvio e accesso",items:[
-   ["Entrare nell'ambiente Yuki","Terminale macOS","cd ~/Yuki\nsource .venv/bin/activate","Da eseguire prima dei comandi Python, in una nuova finestra del Terminale."],
+   ["Entrare nell'ambiente Yukikoe","Terminale macOS","cd ~/Yuki\nsource .venv/bin/activate","Percorso di esempio: usa la cartella di installazione effettiva. Da eseguire prima dei comandi Python, in una nuova finestra del Terminale."],
    ["Avvio locale","Terminale macOS","python yuki_voice.py","Control Center su http://127.0.0.1:8765; voce e domande da Terminale."],
    ["Avvio LAN HTTPS","Terminale macOS","python yuki_voice.py --lan","Apri dal PC l'indirizzo stampato sul Mac. Utente yuki e password di sessione. Certificato già verificato della 0.6.2.1 riutilizzato se invariato."],
    ["Scegli IP del Mac","Terminale macOS","python yuki_voice.py --lan 192.168.1.50","Sostituisci l'IP di esempio con quello reale del Mac."],
@@ -62,7 +63,7 @@ const YUKI_GUIDE={
    ["Cambia porta Control Center","Terminale macOS","python yuki_voice.py --lan --port 8767","Usa il nuovo URL stampato. Chat resta su 8766."],
    ["Cambia porta Chat","Terminale macOS","python yuki_voice.py --lan --chat-port 8768","Chat usa una porta distinta dal monitor."],
    ["Avvio senza Chat","Terminale macOS","python yuki_voice.py --lan --no-chat","Mantiene il Control Center."],
-   ["Yuki Chat","Browser","https://192.168.1.50:8766","Usa IP reale del Mac; utente yuki e password fissa configurata. Sul Mac http://127.0.0.1:8766 non richiede password."],
+   ["Yukikoe Chat","Browser","https://192.168.1.50:8766","Usa IP reale del Mac; utente yuki e password fissa configurata. Sul Mac http://127.0.0.1:8766 non richiede password."],
    ["Avvio senza interfaccia","Terminale macOS","python yuki_voice.py --no-dashboard","Disattiva il Control Center; aggiungi --no-chat per solo Terminale. Non combinare con --lan."],
    ["Solo monitor hardware","Terminale macOS","python yuki_control.py","Non avvia voce o inferenza. Ctrl+C per uscire; evitare due monitor sulla stessa porta."],
    ["Compatibilità senza usage","Terminale macOS","python yuki_voice.py --lan --no-usage","Disattiva la richiesta del conteggio token al server; usa stime se il server non restituisce usage."],
@@ -102,7 +103,7 @@ const YUKI_GUIDE={
   {name:"Memoria e sessioni",items:[
    ["Sessione archiviata","Prompt Yuki","/nuova Titolo | Progetto","Apre una sessione con titolo, progetto facoltativo e salvataggio SQLite + TXT."],
    ["Modalità archivio","Prompt Yuki","/archivio","Nuovo contesto archiviato. La sessione nasce alla prima domanda."],
-   ["Sessione temporanea","Prompt Yuki","/temporanea","Chiude la sessione precedente; niente archivio, ricordi o cronologia monitor."],
+   ["Sessione temporanea","Prompt Yuki","/temporanea","Chiude la sessione precedente; niente scritture di conversazioni/ricordi o cronologia monitor; metriche numeriche in RAM."],
    ["Modalità iniziale","Prompt Yuki","/default archive","Conferma con SI. Vale dalla prossima sessione; temporary torna al default privato."],
    ["Chiudi sessione","Prompt Yuki","/chiudi","Chiude il contesto e torna alla modalità predefinita."],
    ["Elenco e ripresa","Prompt Yuki","/sessioni","In archivio mostra gli ID. /riprendi ID riapre una sessione."],
@@ -124,7 +125,7 @@ const YUKI_GUIDE={
    ["Installa sensori macmon","Terminale macOS","brew install macmon","Opzionale, esegui con Yuki chiuso e riavvia. Nessuna installazione automatica dall'interfaccia."],
    ["Verifica swap","Terminale macOS","sysctl -n vm.swapusage","Mostra capacità e uso della swap se il contatore è accessibile."],
    ["Test macmon","Terminale macOS","macmon pipe -s 1 -i 1000","Richiede macmon già installato; produce un campione JSON, compresi i sensori disponibili."],
-   ["Diagnostica JSON","Control Center","", "Impostazioni → Esporta JSON. Scarica metriche e conteggi senza testi delle richieste e senza il token di controllo."]
+   ["Diagnostica JSON","Control Center","", "Impostazioni → Esporta JSON. Scarica metriche di sistema e richieste archiviate, senza telemetria temporanea, testi o token di controllo."]
   ]},
   {name:"Backup e ripristino",items:[
    ["Crea inventario","Terminale macOS","python yuki_tools.py inventory","Rileva versioni e dipendenze in data/inventory. Non effettua inferenza."],
@@ -154,7 +155,7 @@ function renderAgentCatalog(){
  el.replaceChildren(...YUKI_GUIDE.agents.map(a=>guideCard(a.name,a.summary,a.icon,"Pianificato · "+a.version)));
 }
 function renderGuideActivity(d){
- const item=d.current;
+ const item=d.telemetry?.active;
  set("agent-current",!d.integrated?"Monitor indipendente: sessione vocale non collegata.":item?routeName(item.route)+" · "+(phases[d.phase]?.[0]||"Elaborazione"):"In attesa di richieste.");
  set("agent-qwen-count",integer(d.counts.qwen));set("agent-calc-count",integer(d.counts.calculator));set("agent-tts-count",integer(d.counts.tts));set("agent-errors",integer(d.counts.errors));set("agent-web-count",integer(d.counts.web??0));set("agent-time-count",integer(d.counts.time??0));set("agent-games-count",integer(d.counts.games??0));
  $("agent-tools").replaceChildren(
@@ -169,7 +170,7 @@ function renderGuideActivity(d){
  set("mem-count",integer(d.recent.length+(d.current?1:0)));
  const m=d.memory||{}, mode=m.mode==="archive"?"Archivio":m.mode==="temporary"?"Temporanea":"Non collegata";
  set("mem-mode",mode);set("hero-memory",mode);
- set("mem-mode-detail",m.mode==="archive"?"SQLite e TXT per le nuove domande.":m.mode==="temporary"?"Contesto in RAM, nessuna richiesta nel monitor.":"Avvia Yuki Voice.");
+ set("mem-mode-detail",m.mode==="archive"?"SQLite e TXT per le nuove domande.":m.mode==="temporary"?"Contesto in RAM; solo metriche numeriche, senza cronologia.":"Avvia Yukikoe Voice.");
  set("mem-capture",m.mode==="temporary"?"Disattivata in temporanea":d.history_enabled?"Attiva per nuove richieste":"Disattivata");
  set("mem-db",m.status && m.status!=="unavailable"?"SQLite locale":"Non collegato");
  const state=m.status==="error"?"Errore archivio":m.conflicts?"Conflitto TXT":m.pending?"TXT in attesa":m.status==="ready"||m.status==="ok"?"Operativo":m.status==="removed"?"TXT rimosso":"Non collegato";

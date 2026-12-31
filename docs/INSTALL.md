@@ -1,4 +1,4 @@
-# Installation and requirements
+# Yukikoe installation and requirements
 
 ## Current support
 
@@ -13,13 +13,18 @@ it needs a previously captured private inventory. A zero-to-running fresh
 installation has not yet been validated independently. Do not run that script
 on a new machine expecting it to discover every dependency automatically.
 
+The public name is Yukikoe; the assistant is called Yuki. The command names,
+`YUKI_*` settings, LAN credentials and private data paths remain unchanged
+for compatibility with earlier releases. Version 0.7.2 needs no new
+dependencies or database migration.
+
 ## Manual preparation (reference workflow)
 
 1. Install Python 3.12 and espeak-ng on macOS, for example via Homebrew.
 2. Start a compatible inference server. The defaults are
    `http://localhost:1235/v1` and model ID `qwen3.5-9b`. Select a model
    separately in your inference application.
-3. Create a Yuki virtual environment and install the audio dependencies.
+3. Create a virtual environment for Yukikoe and install the audio dependencies.
    The reference installation uses TinyASR 0.2.0 and sounddevice 0.5.6:
    ```bash
    python3.12 -m venv .venv
@@ -40,7 +45,7 @@ on a new machine expecting it to discover every dependency automatically.
    dictionary. Run its Python with `interfaces/kokoro_worker.py --prepare`
    from this repository to download and validate available voices. Preparation
    requires network access. Runtime uses the downloaded cache.
-5. From the repository, with the Yuki environment active:
+5. From the repository, with the Yukikoe environment active:
    ```bash
    python yuki_tools.py verify
    python -m unittest discover -s tests -v

@@ -1,4 +1,7 @@
-ARCHITETTURA 0.7.1
+ARCHITETTURA YUKIKOE 0.7.2
+Il nome pubblico è Yukikoe; Yuki resta il nome conversazionale e il
+prefisso tecnico storico. Nessun cambio a CLI, API, credenziali, var.
+ambiente, schema o percorsi dati.
 Il terminale avvia un solo processo principale, un worker per SQLite,
 un worker Kokoro persistente, un monitor e Chat. Il gate serializza
 le richieste da voce e browser. Non avviare due versioni sullo stesso archivio.
@@ -30,3 +33,10 @@ SOURCE_FILES.txt e .gitignore devono essere aggiornati se si aggiungono
 nuovi sorgenti. Non includere fixture personali o log di test.
 
 0.7.1: app/speech.py segmenta e valida le voci. interfaces/kokoro_worker.py usa un solo KModel con pipeline i/a/b/j, inizializzate su richiesta. Nessuna chiamata cloud durante la sintesi. Preparazione esplicita --prepare. Il Control Center gestisce configurazione volatile e test audio autorizzati con il gate condiviso.
+
+0.7.2: il monitor separa la telemetria live numerica dalla cronologia.
+In temporanea current/recent non contengono la richiesta né i suoi testi;
+telemetry espone solo numeri ammessi e stati enumerati, senza ID o timestamp
+della richiesta. Conserva richiesta attiva/ultima e ultima inferenza, più
+totali aggregati in RAM. L'export usa soltanto dati di sistema e richieste
+archiviate. Nessuna modifica alla persistenza di conversazioni e ricordi.

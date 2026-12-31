@@ -1,0 +1,37 @@
+YUKIKOE 0.7.2 — Identità pubblica e telemetria temporanea
+
+Yukikoe è il nome del progetto; Yuki resta il nome dell'assistente.
+Comandi yuki_*.py, variabili YUKI_*, API, credenziali, database e
+cartelle private restano invariati. Nessuna reinstallazione Python,
+Kokoro o TinyASR; nessuna migrazione dei database.
+
+Control Center
+- Generazione: token/s effettivi se l'API dichiara usage; durante lo
+  streaming o in sua assenza, stima di un token ogni quattro caratteri.
+  Media calcolata dall'inizio della richiesta di inferenza, non misura
+  istantanea del decoder. I ragionamenti non visibili non sono stimati.
+- Ultima richiesta: tempi e conteggi disponibili, anche in temporanea.
+  Gli strumenti diretti non generano token; rimane visibile l'ultima
+  inferenza separatamente, indicata come tale.
+- Token sessione: totali delle inferenze concluse in entrambi i modi,
+  distinti fra dichiarati e stimati; azzerati al riavvio del processo.
+- La modalità temporanea non alimenta cronologia Attività o esportazione
+  diagnostica con dati della richiesta. Nessun testo catturato dal
+  monitor, nemmeno se la relativa impostazione è attiva. Le metriche
+  correnti/ultime, l'ultima inferenza e i totali vivono soltanto in RAM.
+  Restano visibili i normali campioni hardware. I tempi audio dipendono
+  dall'interfaccia; il browser non conferma l'inizio acustico.
+- L'archivio SQLite/TXT e le policy di memoria non cambiano. Eventuali
+  letture dei ricordi confermati da Chat temporanea restano disponibili.
+  Non è una modalità di anonimato: console, browser e server di inferenza
+  possono avere propri dati in memoria, cache o log indipendenti.
+
+Collaudo:
+  python yuki_tools.py verify
+  python -m unittest discover -s tests -v
+  python yuki_games.py verify
+  python yuki_voice.py --lan
+Verificare voce, Chat, Control Center, token in temporanea e in archivio.
+Provare anche /calc o /giochi statistiche: non devono generare token.
+Non sostituire né pubblicare data/, .venv/, inventari o cache.
+Gli screenshot storici possono riportare il nome Yuki.

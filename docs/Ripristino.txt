@@ -1,4 +1,5 @@
-RIPRISTINO SU MAC PULITO
+YUKIKOE — RIPRISTINO SU MAC PULITO
+I comandi yuki_* e i percorsi interni restano invariati per compatibilità.
 1. Ripristinare codice in nuova cartella, e data/ da backup dati verificato.
 2. Conservare inventario privato (data/inventory) esternamente al repository.
 3. Installare Homebrew, Python della versione ESATTA dell'inventario,
@@ -10,7 +11,7 @@ RIPRISTINO SU MAC PULITO
 5. Installare Bionic e importare il modello GGUF già usato; verificare
    quantizzazione, contesto, reasoning, API localhost:1235. Non compresi.
 6. Verificare TinyASR e modelli/cache Kokoro; dare permesso microfono
-   al Terminale e verificare la voce Alice/macOS. Ripristinare le cache
+   al Terminale e verificare Kokoro multilingue e la voce Alice/macOS. Ripristinare le cache
    da backup autorizzato o riscaricarle. Non sono nel pacchetto.
 7. source .venv/bin/activate; python yuki_tools.py verify.
    python yuki_games.py verify se c'è il DB giochi.

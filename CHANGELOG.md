@@ -1,4 +1,14 @@
-# Changelog
+# Yukikoe changelog
+
+## 0.7.2 — 2026-12-31
+
+- Public identity renamed to Yukikoe; Yuki remains the assistant's name and
+  existing technical interfaces and data paths remain compatible.
+- Control Center tracks numeric token rates, timings and session totals
+  in RAM even in temporary mode; no temporary text, history or request
+  metrics in diagnostic exports.
+- Updated in-app wiki, roadmap and documentation. No database migration or
+  new runtime dependencies.
 
 ## 0.7.1 — 2026-12-31
 

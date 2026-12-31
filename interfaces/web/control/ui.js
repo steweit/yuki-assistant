@@ -1,5 +1,5 @@
 "use strict";
-const FRONTEND_VERSION="0.7.1";
+const FRONTEND_VERSION="0.7.2";
 const $=id=>document.getElementById(id);
 const set=(id,v)=>{ $(id).textContent=v; };
 const finite=v=>typeof v==="number"&&Number.isFinite(v);
@@ -14,7 +14,7 @@ const sumKnown=(a,b)=>finite(a)||finite(b)?(finite(a)?a:0)+(finite(b)?b:0):null;
 const clock=v=>finite(v)?new Date(v*1000).toLocaleTimeString("it-IT"):"—";
 const voiceName=v=>({sara:"Sara",alice:"Alice",silenziosa:"Silenziosa"})[v]||"—";
 const routeName=v=>({qwen:"Qwen",calculator:"Calcolatrice",tts:"Test vocale",time:"Ora e fuso",web:"Ricerca Internet",games:"Videogiochi"})[v]||"Elaborazione";
-const phases={idle:["Pronta","In attesa di una richiesta dal Terminale."],starting:["Avvio in corso","Preparazione del processo vocale."],listening:["In ascolto","Microfono in registrazione."],transcribing:["Trascrizione","TinyASR sta convertendo il parlato in testo."],routing:["Elaborazione","Selezione dello strumento o preparazione della risposta."],generating:["Qwen in generazione","Streaming del testo dal modello locale."],speaking:["Riproduzione","Elaborazione e riproduzione vocale in corso."],done:["Risposta pronta","Elaborazione terminata."],stopped:["Solo monitor","Avvia Yuki Voice per collegare richieste e voce."],error:["Errore","Controlla il Terminale."]};
+const phases={idle:["Pronta","In attesa di una richiesta dal Terminale."],starting:["Avvio in corso","Preparazione del processo vocale."],listening:["In ascolto","Microfono in registrazione."],transcribing:["Trascrizione","TinyASR sta convertendo il parlato in testo."],routing:["Elaborazione","Selezione dello strumento o preparazione della risposta."],generating:["Qwen in generazione","Streaming del testo dal modello locale."],speaking:["Riproduzione","Elaborazione e riproduzione vocale in corso."],done:["Risposta pronta","Elaborazione terminata."],stopped:["Solo monitor","Avvia Yukikoe Voice per collegare richieste e voce."],error:["Errore","Controlla il Terminale."]};
 let data=null,paused=false,loading=false,range=60,activeTab="overview",pending=false,toastTimer,disconnected=true,connectionFailures=0;
 const enabled={cpu:true,memory:true,gpu:true};
 const seriesColors={cpu:"#a18bfa",memory:"#44d9cd",gpu:"#52a8ff"};
@@ -42,17 +42,25 @@ function renderServices(d){const a=d.api;const qactive=d.integrated&&d.phase==="
  service("✳","Qwen / Bionic",d.expected_model,qstatus,qTone),
  service("≋","TinyASR","Riconoscimento offline",asr,d.tinyasr||d.phase==="transcribing"?"good":"warn"),
  service("◈","Kokoro / Sara","Sintesi vocale",sora,d.sara?"good":d.kokoro_python?"":"warn"),
- service("▦","Videogiochi","SQLite · sola lettura",!d.integrated?"Non collegato":d.current?.route==="games"?"In uso":d.games?.present?"DB presente":"DB assente",d.integrated&&d.games?.present?"good":"warn"),
- service("∑","Calcolatrice","Python · locale",d.integrated?(d.current?.route==="calculator"?"In uso":"Disponibile"):"Non collegata",d.integrated?"good":""),
+ service("▦","Videogiochi","SQLite · sola lettura",!d.integrated?"Non collegato":d.telemetry?.active?.route==="games"?"In uso":d.games?.present?"DB presente":"DB assente",d.integrated&&d.games?.present?"good":"warn"),
+ service("∑","Calcolatrice","Python · locale",d.integrated?(d.telemetry?.active?.route==="calculator"?"In uso":"Disponibile"):"Non collegata",d.integrated?"good":""),
  service("◷","Ora e fusi","Python · "+(d.web?.time_online?"geocoding opzionale":"offline"),d.integrated?"Disponibile":"Non collegata",d.integrated?"good":""),
- service("◎","Ricerca Internet",d.web?.provider||"Non configurata",d.current?.route==="web"?"In uso":d.web?.provider?(d.web.auto?"Automatica + manuale":"Manuale"):"Non collegata",d.web?.provider?"good":""),
+ service("◎","Ricerca Internet",d.web?.provider||"Non configurata",d.telemetry?.active?.route==="web"?"In uso":d.web?.provider?(d.web.auto?"Automatica + manuale":"Manuale"):"Non collegata",d.web?.provider?"good":""),
  service("▣","Control Center",d.access?.mode==="lan"?"HTTPS · LAN autenticata":"HTTP · loopback","Attivo","good")
  );}
-function setConversation(d){const item=d.current||d.recent[0];const box=$("last-conversation");box.replaceChildren();if(!item){box.textContent="Le richieste dal Terminale appariranno qui.";set("last-meta","Nessuna richiesta nella sessione");}else{
- set("last-meta",routeName(item.route)+" · "+clock(item.at)+" · "+(item.result==="running"?"in corso":item.result==="ok"?"completata":item.result));
- if(item.prompt)box.append(node("div","request-text",item.prompt));
- if(item.answer)box.append(node("div","response-text",item.answer));
- if(!item.prompt&&!item.answer)box.textContent="Testi non acquisiti dal monitor. Attivali in Impostazioni per le nuove richieste.";
+function setConversation(d){
+ const item=d.telemetry?.active||d.telemetry?.last;
+ const box=$("last-conversation");box.replaceChildren();
+ if(!item){box.textContent="Le richieste dal Terminale e dalla Chat appariranno qui.";set("last-meta","Nessuna richiesta nella sessione");}
+ else if(item.temporary){
+  set("last-meta",routeName(item.route)+" · Temporanea · "+(item.result==="running"?"in corso":item.result==="ok"?"completata":item.result));
+  box.textContent="Sessione temporanea: solo metriche numeriche in RAM. Nessun testo nella cronologia del monitor.";
+ }else{
+  const entry=d.current||d.recent[0];
+  set("last-meta",routeName(item.route)+(entry?" · "+clock(entry.at):"")+" · "+(item.result==="running"?"in corso":item.result==="ok"?"completata":item.result));
+  if(entry?.prompt)box.append(node("div","request-text",entry.prompt));
+  if(entry?.answer)box.append(node("div","response-text",entry.answer));
+  if(!entry?.prompt&&!entry?.answer)box.textContent="Testi non acquisiti dal monitor. Attivali in Impostazioni per le nuove richieste.";
  }
  set("time-asr",secs(item?.transcription_s));set("time-first",secs(item?.first_text_s));set("time-audio",secs(item?.first_audio_s));set("time-total",secs(item?.total_s));
  set("time-llm",secs(item?.llm_s));set("time-tts",secs(item?.tts_s));set("time-duration",secs(item?.audio_s));
@@ -74,18 +82,21 @@ function render(d){data=d;const hw=d.hardware,a=d.api,mem=hw.memory;
  const accessPill=$("access-pill");accessPill.replaceChildren(node("i"),document.createTextNode(lan?" LAN HTTPS":" Locale"));
  set("subtitle",d.machine.os+" "+d.machine.release+" · "+d.machine.arch+" · "+(d.integrated?"Sessione vocale collegata":"Monitor indipendente"));
  set("clock",clock(d.now));let up=Math.max(0,Math.floor(d.now-d.started));set("uptime","SESSIONE "+Math.floor(up/3600)+"h "+Math.floor(up%3600/60)+"m");
- const ph=phases[d.phase]||["Stato sconosciuto",""];set("phase",ph[0]);set("phase-detail",ph[1]+(d.current?.speech&&d.phase==="generating"?" · Audio già in invio.":""));
+ const ph=phases[d.phase]||["Stato sconosciuto",""];set("phase",ph[0]);set("phase-detail",ph[1]+(d.telemetry?.active?.speech&&d.phase==="generating"?" · Audio già in invio.":""));
  set("hero-model",d.expected_model);set("hero-voice",d.integrated?voiceName(d.active_voice||d.voice):"Non collegata");
  set("hero-api",a.ok?"Disponibile":a.ok===false?"Offline":"Verifica…");
  unit("cpu",hw.cpu,"%");bar("cpu-bar",hw.cpu);set("cpu-detail",d.machine.cores?d.machine.cores+" CPU logiche · totale sistema":"Campionamento locale");
  unit("ram",mem?mem.used/1024**3:null,"GiB");bar("ram-bar",mem?.percent);set("ram-detail",mem?fmt(mem.percent)+"% di "+gb(mem.total)+" · "+(d.machine.os==="Darwin"?"incl. cache":"in uso"):"Misura non disponibile");
  unit("gpu",hw.gpu,"%");bar("gpu-bar",hw.gpu);set("gpu-detail",hw.gpu_source?hw.gpu_source+(finite(hw.gpu_at)?" · "+clock(hw.gpu_at):""):"Contatore non esposto / non rilevato");
- const modelRun=(d.current?.route==="qwen"||d.current?.web_inference?d.current:null)||d.recent.find(x=>x.route==="qwen"||x.web_inference);
+ const live=d.telemetry?.active;
+ const modelActive=live&&(live.route==="qwen"||live.web_inference);
+ const modelRun=modelActive?live:d.telemetry?.model;
  const exactRate=finite(modelRun?.tokens_per_s);
  unit("speed",exactRate?modelRun.tokens_per_s:modelRun?.tokens_estimate_per_s,"tok/s",exactRate?"":"≈ ");
- set("speed-detail",modelRun?exactRate?"Dichiarati dall’API · media":finite(modelRun.tokens_estimate_per_s)?"Stima · 4 caratteri/token":"In attesa della generazione":"Nessuna risposta Qwen misurata");
+ const scope=modelRun?(modelRun.temporary?" · Temporanea":" · Archivio")+(modelActive?"":" · Ultima inferenza"):"";
+ set("speed-detail",modelRun?(exactRate?"Dichiarati dall’API · media":finite(modelRun.tokens_estimate_per_s)?"Stima · 4 caratteri/token":"In attesa della generazione")+scope:"Nessuna risposta Qwen misurata");
  set("char-speed","Caratteri/s "+fmt(modelRun?.chars_per_s)+" · Output "+tok(modelRun?.tokens,modelRun?.tokens_estimate));
- const proc=hw.processes||{},sens=hw.sensors||{},tot=d.token_totals||{};
+ const proc=hw.processes||{},sens=hw.sensors||{},tot=d.telemetry?.token_totals||{};
  const pressure=({normal:"Normale",warning:"Attenzione",critical:"Critica"})[hw.pressure]||"—";
  set("pressure-main",pressure+(finite(hw.pressure_percent)?" · "+integer(hw.pressure_percent)+"%":""));
  $("pressure-main").className="metric-value health "+(hw.pressure||"");
@@ -101,7 +112,7 @@ function render(d){data=d;const hw=d.hardware,a=d.api,mem=hw.memory;
  renderServices(d);setConversation(d);renderHistory(d);renderGuideActivity(d);
  set("nav-count",d.recent.length);set("count-requests",d.counts.requests);set("count-qwen",d.counts.qwen);set("count-calc",d.counts.calculator);set("count-games",d.counts.games??0);set("count-errors",d.counts.errors);
  for(const b of document.querySelectorAll("[data-voice]")){const selected=b.dataset.voice===d.voice;b.classList.toggle("selected",selected);b.setAttribute("aria-pressed",selected);}
- set("voice-note",d.integrated?"Il cambio non interrompe la riproduzione corrente.":"Controlli disponibili avviando Yuki Voice.");
+ set("voice-note",d.integrated?"Il cambio non interrompe la riproduzione corrente.":"Controlli disponibili avviando Yukikoe Voice.");
  if(!speechDirty&&d.speech_config)for(const lang of ["it","en","ja"]){$("speech-"+lang+"-voice").value=d.speech_config[lang].voice;$("speech-"+lang+"-speed").value=d.speech_config[lang].speed;}
  $("history-toggle").setAttribute("aria-checked",d.history_enabled);
  set("sys-os",d.machine.os+" "+d.machine.release);set("sys-arch",d.machine.arch);set("sys-cores",d.machine.cores??"—");set("sys-ram",gb(mem?.total));set("sys-pressure",({normal:"Normale",warning:"Attenzione",critical:"Critica"})[hw.pressure]||"Non esposta");set("sys-swap",gb(hw.swap));set("sys-swap-total",gb(hw.swap_total));set("sys-swap-source",hw.swap_source||"Non esposta");set("sys-gpu",hw.gpu_source||"Non disponibile");set("sys-ram-source",mem?.basis||"—");set("sys-api",a.ok?"Raggiungibile":a.ok===false?"Non raggiungibile":"Verifica in corso");set("sys-model",d.expected_model);set("sys-checked",clock(a.checked));$("model-list").replaceChildren(...(a.models.length?a.models.map(m=>node("span","model-chip",m)):[node("span","note","Nessun modello restituito")]));
@@ -142,7 +153,12 @@ $("history-toggle").addEventListener("click",()=>control("history",!data?.histor
 $("clear-history").addEventListener("click",()=>control("clear",true));
 $("pause").addEventListener("click",()=>{paused=!paused;$("pause").setAttribute("aria-pressed",paused);$("pause").textContent=paused?"▶ Riprendi":"Ⅱ Pausa";updateConnection(!disconnected);if(!paused)refresh(true);});
 $("refresh").addEventListener("click",()=>refresh(true));
-$("export").addEventListener("click",()=>{if(!data)return;const safe={version:data.version,machine:data.machine,hardware:data.hardware,samples:data.samples,counts:data.counts,token_totals:data.token_totals,records:data.recent.map(({prompt,answer,capture,...record})=>record),api:{ok:data.api.ok,checked:data.api.checked}};const url=URL.createObjectURL(new Blob([JSON.stringify(safe,null,2)],{type:"application/json"}));const a=node("a");a.href=url;a.download="Yuki_diagnostica_0.6.3.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);toast("Esportazione diagnostica avviata");});
+function diagnostics(d){
+ // Explicit allowlist of existing archive-only counters and hardware. No
+ // telemetry.active/last/model or telemetry.token_totals (temporary data).
+ return {version:d.version,machine:d.machine,hardware:d.hardware,samples:d.samples,counts:d.counts,token_totals:d.token_totals,records:d.recent.filter(r=>!r.temporary).map(({prompt,answer,capture,temporary,...record})=>record),api:{ok:d.api.ok,checked:d.api.checked}};
+}
+$("export").addEventListener("click",()=>{if(!data)return;const safe=diagnostics(data);const url=URL.createObjectURL(new Blob([JSON.stringify(safe,null,2)],{type:"application/json"}));const a=node("a");a.href=url;a.download="Yukikoe_diagnostica_"+FRONTEND_VERSION+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);toast("Esportazione diagnostica avviata");});
 window.addEventListener("resize",()=>{if(activeTab==="overview")drawChart();});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!paused)refresh();});
 initGuide();updateControls();refresh();setInterval(()=>refresh(),1800);

@@ -655,14 +655,14 @@ def run_session(sara, session, web=None, time_tool=None, gate=None, chat=None):
     voice = "sara"
     calculator = Calculator()
     games = GamesTool()
-    print(f"YUKI VOICE {VERSION} — streaming / calcolatrice Python / Control Center")
+    print(f"YUKIKOE VOICE {VERSION} — streaming / calcolatrice Python / Control Center")
     print("Invio: parla | Scrivi una domanda | /sara | /alice | /mute | q: esci")
     print("Ctrl+C durante una risposta: interrompe e torna al prompt; q: esci.")
     print("/tts testo: test vocale | /calc espressione: calcolatrice (anche automatica)")
     print("/giochi aiuto: catalogo locale | /giochi statistiche")
     print("/time città: ora esatta | /web domanda: ricerca Internet esplicita")
     print("/aiuto: memoria e sessioni | /nuova titolo | /temporanea | /archivio")
-    print("Le richieste temporanee non entrano nella cronologia del monitor. Il microfono usa un WAV privato transitorio.")
+    print("Le richieste temporanee non entrano nella cronologia del monitor; solo metriche numeriche in RAM. Il microfono usa un WAV privato transitorio.")
     if (ROOT/"registrazione.wav").exists(): print("Avviso: vecchio registrazione.wav della versione precedente presente. Puoi rimuoverlo manualmente.")
     print("Preparazione Sara...", flush=True)
     try:
@@ -682,7 +682,7 @@ def run_session(sara, session, web=None, time_tool=None, gate=None, chat=None):
             if command.lower() in ("q", "/quit"):
                 break
             if not gate.acquire(blocking=False):
-                print("Yuki Chat sta usando il motore. Riprova a richiesta conclusa.")
+                print("Yukikoe Chat sta usando il motore. Riprova a richiesta conclusa.")
                 continue
             acquired = True
             control.set_phase("idle")
@@ -812,7 +812,7 @@ def run_session(sara, session, web=None, time_tool=None, gate=None, chat=None):
 def main():
     global REQUEST_USAGE
     os.umask(0o077)
-    parser = argparse.ArgumentParser(description=f"Yuki Voice {VERSION}")
+    parser = argparse.ArgumentParser(description=f"Yukikoe Voice {VERSION}")
     parser.add_argument("--memory-mode", choices=("temporary","archive"), help="Modalità iniziale, senza cambiare il default")
     parser.add_argument("--no-dashboard", action="store_true")
     parser.add_argument("--no-usage",action="store_true",help="Non richiede usage allo streaming (stima disponibile)")

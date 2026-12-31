@@ -1,4 +1,4 @@
-"""Yuki Chat — same archive worker, inference and Sara as the terminal."""
+"""Yukikoe Chat — same archive worker, inference and Sara as the terminal."""
 import base64
 import getpass
 import hashlib
@@ -41,8 +41,8 @@ def credentials(path=CONFIG):
     if not stat.S_ISDIR(st.st_mode) or st.st_uid!=os.getuid() or st.st_mode&0o077:
         raise ValueError("Cartella credenziali Chat non sicura; servono permessi 700.")
     if not path.exists():
-        print("Prima configurazione Yuki Chat LAN. Utente: yuki (password fissa, solo rete domestica).")
-        password=getpass.getpass("Scegli password Yuki Chat (almeno 6 caratteri): ")
+        print("Prima configurazione Yukikoe Chat LAN. Utente: yuki (password fissa, solo rete domestica).")
+        password=getpass.getpass("Scegli password Yukikoe Chat (almeno 6 caratteri): ")
         if len(password)<6 or len(password)>128: raise ValueError("Lunghezza password non valida.")
         salt=secrets.token_bytes(16)
         with os.fdopen(os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),"w") as f:
@@ -197,7 +197,7 @@ class ChatService:
                 if row["policy"]!="keep": raise ValueError("Sessione non disponibile")
                 self.owner.call(self.owner.db.configure,sid,closed=False)
             session=BorrowedSession(self.owner,"temporary" if temporary else "archive",sid,ram)
-            # Do not let private text enter the Control Center at all.
+            # Private turns expose numeric telemetry only, never monitored text/history.
             if control:
                 control.memory_status({"mode":session.mode,"status":"ready","active":bool(sid)})
                 control.begin(q,"text",voice)
@@ -240,7 +240,9 @@ class ChatService:
                 for delta in gen:
                     if cancel.is_set(): raise Cancelled()
                     if not delta: continue
-                    if first is None: first=time.perf_counter()
+                    if first is None:
+                        first=time.perf_counter()
+                        if control and result is None: control.update(first_text_s=first-llm_start)
                     answer+=delta
                     if control: control.delta(delta)
                     send("delta",text=delta)
@@ -249,7 +251,10 @@ class ChatService:
                 if hasattr(gen,"close"): gen.close()
             if not answer.strip(): raise RuntimeError("Risposta vuota")
             elapsed=time.perf_counter()-llm_start
-            if control and result is None: control.llm_done(elapsed,(first or llm_start)-llm_start)
+            if control and result is None:
+                # Some engines return usage only via info; updating is idempotent.
+                control.usage(info.get("usage"))
+                control.llm_done(elapsed,(first or llm_start)-llm_start)
             state="truncated" if info.get("finish_reason") in ("length","content_filter") else ("error" if (route=="web" and not sources) or (route=="games" and not result.ok) else "complete")
             if sources:
                 appendix="\n\nFonti consultate:\n"+"\n".join(f"{r['id']}. {r['title']} — {r['url']}" for r in sources)
@@ -347,12 +352,12 @@ class ChatServer:
             self._bind("127.0.0.1",None)
             if self.lan:
                 if not any(self.lan.network.subnet_of(n) for n in PRIVATE):
-                    print("Yuki Chat: LAN non privata, accesso Chat solo locale.")
+                    print("Yukikoe Chat: LAN non privata, accesso Chat solo locale.")
                 else:
                     self.cred=credentials()
                     self._bind(self.lan.host,self.lan.context)
-            print(f"Yuki Chat locale: http://127.0.0.1:{self.port}",flush=True)
-            if len(self.servers)>1: print(f"Yuki Chat LAN HTTPS: https://{self.lan.host}:{self.port} (utente yuki, password configurata)",flush=True)
+            print(f"Yukikoe Chat locale: http://127.0.0.1:{self.port}",flush=True)
+            if len(self.servers)>1: print(f"Yukikoe Chat LAN HTTPS: https://{self.lan.host}:{self.port} (utente yuki, password configurata)",flush=True)
         except (OSError,ValueError,RuntimeError) as e:
             print("Avvio Chat non completo:",e,"Il Terminale resta disponibile.",flush=True)
 

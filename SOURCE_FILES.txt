@@ -5,6 +5,7 @@ LICENSE
 Leggimi 0.6.5.txt
 Leggimi 0.7.0.txt
 Leggimi 0.7.1.txt
+Leggimi 0.7.2.txt
 README.md
 ROADMAP.md
 SECURITY.md
