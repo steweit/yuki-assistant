@@ -21,7 +21,7 @@ from uuid import UUID
 from app.session import Session
 from app.memory import norm
 from app.attachments import parse_attachments, MAX_ATTACHMENT_ENCODED, local_endpoint, DocumentAttachment
-from app import ocr
+from app import ocr, audio_input
 from dataclasses import replace
 from types import SimpleNamespace
 from agents.calculator import Calculator
@@ -548,14 +548,56 @@ class ChatServer:
             def do_POST(self):
                 if not self.check(True):return
                 path=urlsplit(self.path).path
-                gated=path in ("/api/send","/api/rename","/api/delete","/api/attachment")
+                gated=path in ("/api/send","/api/rename","/api/delete","/api/attachment","/api/transcribe")
                 if gated and not app.service.gate.acquire(blocking=False):
                     self.send_data(409,{"error":"Yuki è già occupata. Attendi il termine della richiesta."});return
                 try:self.post_checked(path)
                 finally:
                     if gated:app.service.gate.release()
 
+            def transcribe_checked(self):
+                # Raw canonical WAV (no base64, no client filenames/paths).
+                # The shared gate is already held, including during upload.
+                try:
+                    lengths=self.headers.get_all("Content-Length",[])
+                    types=self.headers.get_all("Content-Type",[])
+                    if (len(lengths)!=1 or not re.fullmatch(r"[0-9]{1,8}",lengths[0])
+                            or types!=["audio/wav"] or self.headers.get("Transfer-Encoding") is not None
+                            or self.headers.get("Content-Encoding") is not None):
+                        raise audio_input.AudioError(400,"Upload WAV non valido.")
+                    size=int(lengths[0])
+                    if size>audio_input.MAX_WAV_BYTES:
+                        raise audio_input.AudioError(413,"Audio troppo grande (massimo 60 secondi).")
+                    if size<44:
+                        raise audio_input.AudioError(400,"Audio vuoto o incompleto.")
+                    deadline=time.monotonic()+audio_input.UPLOAD_TIMEOUT
+                    data=bytearray()
+                    while len(data)<size:
+                        left=deadline-time.monotonic()
+                        if left<=0:
+                            raise TimeoutError()
+                        self.connection.settimeout(left)
+                        chunk=self.rfile.read1(min(65536,size-len(data)))
+                        if not chunk:
+                            raise audio_input.AudioError(400,"Upload WAV incompleto.")
+                        data.extend(chunk)
+                    self.connection.settimeout(15)
+                    if app.service.closing:
+                        raise audio_input.AudioError(503,"Yukikoe in chiusura.")
+                    # Standalone transcription never calls Session, Qwen, TTS or tools.
+                    result=audio_input.transcribe(bytes(data),app.service.sara.audio_root)
+                    self.send_data(200,result)
+                except audio_input.AudioError as e:self.send_data(e.status,{"error":str(e)})
+                except TimeoutError:
+                    self.connection.settimeout(15)
+                    self.send_data(408,{"error":"Tempo massimo upload audio superato."})
+                except OSError:
+                    # Client disconnected; finally in do_POST still releases the gate.
+                    pass
+
             def post_checked(self,path):
+                if path=="/api/transcribe":
+                    return self.transcribe_checked()
                 try:
                     size=int(self.headers.get("Content-Length","0"))
                     limit=MAX_SEND_BODY if path=="/api/send" else MAX_BODY
