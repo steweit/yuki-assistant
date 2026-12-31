@@ -79,3 +79,26 @@ class Migration(unittest.TestCase):
             restored=Path(d)/"source";restore(out,restored)
             self.assertTrue((restored/"yuki_voice.py").exists())
             self.assertFalse((restored/"data").exists())
+
+    def test_source_screenshot_allowlist(self):
+        root = self.top / "screenshots_test"
+        root.mkdir()
+        allowed = [
+            "docs/screenshots/chat.png",
+            "docs/screenshots/controlcenter.png",
+            "docs/screenshots/voce.png",
+        ]
+        forbidden = "docs/screenshots/private.png"
+        for name in allowed + [forbidden]:
+            p = root / name
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_bytes(b"test")
+        manifest = root / "SOURCE_FILES.txt"
+        manifest.write_text("\n".join(allowed) + "\n")
+        self.assertEqual(
+            {str(rel) for _, rel in source_files(root)},
+            set(allowed),
+        )
+        manifest.write_text("\n".join(allowed + [forbidden]) + "\n")
+        with self.assertRaisesRegex(ValueError, "Dati privati"):
+            list(source_files(root))
