@@ -1,53 +1,117 @@
-# Yuki Personal Assistant — 0.7.1
+# Yuki Personal Assistant
 
-Assistente personale locale per macOS: voce, chat, strumenti deterministici,
-memoria SQLite e TXT, monitoraggio, gestione separata dei dati privati.
-Motore di inferenza esterno (Bionic, API compatibile OpenAI); nessuna
-dipendenza da un modello specifico nel formato dati.
+**A local-first personal AI assistant for macOS.** Voice, chat, persistent memory,
+deterministic tools and system monitoring — with a replaceable inference backend.
 
-## Avvio
+**Status:** experimental, in active development · stable tested release: **0.7.1**.
+The current interface and command language are primarily Italian.
 
-Con prerequisiti e ambienti già installati:
+## Overview
+
+Yuki connects a local language model with tools that can answer from real data
+rather than guessing. The inference server, assistant, interfaces and personal
+data are kept separate so that the model can be replaced without migrating the
+user's memory or collection.
+
+- **Yuki Chat:** streaming text, optional speech, three response profiles,
+  configurable reasoning, archived and temporary conversations.
+- **Voice console:** offline speech recognition with TinyASR; Kokoro speech
+  synthesis for Italian, English and Japanese; interruptible responses.
+- **Memory:** SQLite plus original text transcripts, personal facts and decisions.
+- **Tools:** calculator, time zones, read-only SQLite game catalogue, optional web search.
+- **Control Center:** system and inference telemetry, settings, module status,
+  roadmap and command reference.
+- **LAN access:** optional HTTPS on a selected private IPv4 interface. Local
+  access is the default.
+
+## Architecture
+
+```text
+Voice console / Web chat
+          |
+    Sessions and routing
+      /          \
+Local tools    Inference API (Bionic / compatible server)
+      \          /
+    Text and optional Kokoro audio
+
+Control Center  <--  runtime metrics
+Private data    <--  SQLite + original TXT transcripts
+```
+
+| Directory | Responsibility |
+| --- | --- |
+| `app/` | Shared sessions, memory, networking, metrics and speech routing |
+| `agents/` | Calculator, time, web and games tools |
+| `interfaces/` | Console, chat, dashboard, TTS worker and local web assets |
+| `config/` | Public configuration defaults |
+| `database/` | Versioned SQL schemas |
+| `scripts/` | Installation, migration, maintenance and command-line tools |
+| `tests/` | Automated regression tests using synthetic data |
+| `data/` | Private runtime files; deliberately excluded from Git |
+
+## Getting started
+
+The target platform is Apple Silicon macOS with Python 3.12. The reference
+installation uses an independently running Bionic server with a compatible
+local chat-completions API. A model, audio dependencies and model caches must be
+installed separately. They are **not** bundled with this repository.
+
+See [installation and requirements](docs/INSTALL.md). The existing installer
+recreates a previously captured environment; a fully automated clean install
+for new users is still planned.
+
+After preparing the environments and inference server:
+
 ```bash
 source .venv/bin/activate
-python yuki_voice.py --lan
+python yuki_voice.py
 ```
 
-- Terminale: input vocale o testuale.
-- Control Center: porta 8765, monitor e wiki.
-- Chat: porta 8766, profili, reasoning, sessioni temporanee e archiviate.
-- Catalogo giochi: `python yuki_games.py --help` (CLI); in Chat e voce: `/giochi aiuto`, `/giochi statistiche`, `Ce l'ho Final Fantasy X?`. Risposte dirette SQLite, senza LLM.
+- Chat: http://127.0.0.1:8766
+- Control Center: http://127.0.0.1:8765
+- Terminal: voice or text input
+- Games CLI: `python yuki_games.py --help`
 
-Leggere il Leggimi incluso prima di migrare o installare.
+LAN access is opt-in via `python yuki_voice.py --lan`. Read the security notes
+before enabling it. An empty installation has no personal games or conversations.
+See the included Italian documentation for importing your own data.
 
-## Struttura
-```text
-app/              memoria, sessioni, telemetria, rete, percorsi
-agents/           calcolo, tempo, ricerca web, archivio giochi
-interfaces/       voce, Chat, Control Center, worker TTS
-interfaces/web/   asset web senza CDN
-database/         schemi SQL versionati (nessun database personale)
-config/           default pubblici, no segreti
-scripts/          installazione, manutenzione, migrazione e CLI
-tests/            fixture sintetiche e regressione
-docs/             documentazione tecnica e operativa
-data/             creato al primo uso/migrazione, privato e ignorato
-  memory/db/      SQLite delle sessioni e della memoria
-  memory/originali/  originali TXT
-  games/          SQLite, sources/ e media/
-  inventory/      inventario di ambiente
-  legacy/         eventuali note e import originali
+## Testing
+
+```bash
+python -m unittest discover -s tests -v
 ```
 
-I percorsi sono risolti rispetto alla directory del progetto, non al
-working directory. Non pubblicare data/, venv, log, password, certificati,
-inventari, modelli o backup. Il progetto non contiene una licenza di
-distribuzione pubblica: valutarla prima di rendere pubblico il repository.
+The 0.7.1 release has 80 automated tests and was manually tested on Apple Silicon
+macOS. Automated tests use simulated inference/audio; they do not benchmark real
+models or certify security. See the [CI workflow](.github/workflows/tests.yml)
+for the automated regression run.
 
-## Collaudo
-`python -m unittest discover -s tests -v`
+## Privacy and security
 
-La 0.7.1 aggiunge Kokoro multilingue con modello condiviso, interruzione vocale e riepiloghi; preparazione: vedere Leggimi 0.7.1.txt.
+Yuki is intended for a trusted single-user machine and trusted private LAN,
+**not Internet-facing deployment**. Local access is unauthenticated by design.
+LAN chat and Control Center have different authentication policies. Do not
+forward ports or expose the inference API.
 
-La versione 0.7.0 aggiunge il catalogo conversazionale alla struttura modulare 0.6.5; nessuna modifica
-dello schema SQLite giochi o memoria. Vedi docs/Architettura.txt.
+Personal archives, games, audio, inventories, credentials and model files stay
+outside version control. Optional web search and online geocoding send queries
+to external services; a remote inference API can receive conversation context.
+Local-first does not imply encryption at rest or zero network traffic.
+See [security policy and limitations](SECURITY.md).
+
+## Roadmap and documentation
+
+- [Roadmap](ROADMAP.md)
+- [Italian README](docs/README.it.md)
+- [Architecture notes (Italian)](docs/Architettura.txt)
+- [Recovery and setup notes (Italian)](docs/Ripristino.txt)
+- [Changelog](CHANGELOG.md)
+
+## License
+
+The project's original source code is available under the [MIT License](LICENSE).
+External engines, models, voices and dependencies retain their own licenses.
+No personal databases, pretrained model weights or third-party recordings are
+distributed with this project.

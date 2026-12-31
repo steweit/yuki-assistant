@@ -1,0 +1,24 @@
+# Changelog
+
+## 0.7.1 — 2026-12-31
+
+- Multilingual Kokoro TTS with selectable Italian, English and Japanese voices.
+- Language-aware speech segmentation and spoken summaries of long catalogues.
+- Interrupt console responses with Ctrl+C; stop audio independently in Chat.
+- Improved Control Center reconnection behavior.
+- Deterministic SQLite platform inventory queries and fallback protection.
+- Updated speech installation notes; 80 automated regression tests.
+
+## 0.7.0 — 2026-12-31
+
+- Read-only conversational access to the games catalogue: search, counts,
+  filters and pagination.
+- Chat and console integration, dashboard and command reference.
+- 72 automated regression tests.
+
+## 0.6.5 — 2026-12-31
+
+- Reorganized standalone scripts into a modular project.
+- Separated private databases, original transcripts, inventory and assets.
+- Added migration and restoration tools and an environment inventory workflow.
+- Retained chat, local voice, memory, tools and Control Center.

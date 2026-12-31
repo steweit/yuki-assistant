@@ -1,8 +1,13 @@
+.github/workflows/tests.yml
 .gitignore
+CHANGELOG.md
+LICENSE
 Leggimi 0.6.5.txt
 Leggimi 0.7.0.txt
 Leggimi 0.7.1.txt
 README.md
+ROADMAP.md
+SECURITY.md
 SOURCE_FILES.txt
 VERSION
 agents/__init__.py
@@ -23,6 +28,8 @@ config/settings.py
 database/games_schema_001.sql
 docs/Architettura.txt
 docs/GitHub.txt
+docs/INSTALL.md
+docs/README.it.md
 docs/Ripristino.txt
 interfaces/__init__.py
 interfaces/chat.py
@@ -37,6 +44,7 @@ interfaces/web/control/index.html
 interfaces/web/control/ui.css
 interfaces/web/control/ui.js
 scripts/__init__.py
+scripts/audit_public.py
 scripts/games.py
 scripts/install_macos.sh
 scripts/launch_macos.sh

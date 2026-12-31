@@ -25,3 +25,5 @@ Prima di ogni push: git status e git diff --cached. Non usare git add -f.
 Backup dati separato, non nel repository in qualsiasi forma.
 Nuovi sorgenti: aggiornare allowlist .gitignore e SOURCE_FILES.txt.
 Nessuna licenza pubblica è ancora stata scelta; repository privato suggerito.
+
+NOTA PUBBLICAZIONE: per la preparazione pubblica successiva alla 0.7.1, vedere LICENSE, SECURITY.md e scripts/audit_public.py. Le istruzioni sopra descrivono soltanto la prima creazione del repository privato.

@@ -1,0 +1,71 @@
+# Installation and requirements
+
+## Current support
+
+The tested environment is Apple Silicon macOS, Python 3.12, an independently
+running local Bionic-compatible API, TinyASR and a separate Kokoro Python
+environment. The interface is currently mainly Italian. The repository does
+not include an inference server, a language model, private inventories or
+downloaded speech assets.
+
+The current bootstrap script `scripts/install_macos.sh` is a **restore tool**:
+it needs a previously captured private inventory. A zero-to-running fresh
+installation has not yet been validated independently. Do not run that script
+on a new machine expecting it to discover every dependency automatically.
+
+## Manual preparation (reference workflow)
+
+1. Install Python 3.12 and espeak-ng on macOS, for example via Homebrew.
+2. Start a compatible inference server. The defaults are
+   `http://localhost:1235/v1` and model ID `qwen3.5-9b`. Select a model
+   separately in your inference application.
+3. Create a Yuki virtual environment and install the audio dependencies.
+   The reference installation uses TinyASR 0.2.0 and sounddevice 0.5.6:
+   ```bash
+   python3.12 -m venv .venv
+   source .venv/bin/activate
+   python -m pip install "tinyasr==0.2.0" "sounddevice==0.5.6"
+   python -m pip check
+   ```
+   Confirm TinyASR can transcribe a recording and macOS has granted microphone
+   access to the terminal.
+4. Prepare a separate Kokoro environment. The reference environment is
+   `~/KokoroTest/.venv`; do not overwrite an existing one. You can instead
+   set `YUKI_KOKORO_PYTHON` to your own environment's Python executable.
+   The Kokoro worker uses Kokoro, NumPy, SoundFile, Misaki with English and
+   Japanese support, and optionally CMUdict. The tested configuration uses
+   Misaki 0.9.4 and Torch 2.15.0 (Torch 2.16 removed an API needed by the
+   tested dependency stack). Resolve package compatibility before proceeding.
+   `python -m unidic download` in the Kokoro environment prepares the Japanese
+   dictionary. Run its Python with `interfaces/kokoro_worker.py --prepare`
+   from this repository to download and validate available voices. Preparation
+   requires network access. Runtime uses the downloaded cache.
+5. From the repository, with the Yuki environment active:
+   ```bash
+   python yuki_tools.py verify
+   python -m unittest discover -s tests -v
+   python yuki_voice.py
+   ```
+   Open Chat at http://127.0.0.1:8766 and Control Center at
+   http://127.0.0.1:8765. The terminal accepts text or voice.
+
+## Configuration
+
+| Environment variable | Purpose |
+| --- | --- |
+| `YUKI_API_BASE` | Compatible inference API base URL |
+| `YUKI_MODEL` | Model ID |
+| `YUKI_KOKORO_PYTHON` | Kokoro environment Python path |
+| `TAVILY_API_KEY` | Optional external search credential |
+
+Use the terminal's environment or an external secret store rather than writing
+credentials into source files. See `python yuki_voice.py --help` for current
+flags. Web automation and online city lookup are explicit opt-in features;
+explicit web requests may still use the configured provider.
+
+For LAN setup, first read [SECURITY.md](../SECURITY.md) and the existing Italian
+instructions. Open ports only on the trusted local network, never public
+Internet.
+
+For backup and migration, see [Ripristino.txt](Ripristino.txt) and the
+version-specific `Leggimi` files in the repository root.
