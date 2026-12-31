@@ -73,3 +73,13 @@
 !/app/speech.py
 !/tests/test_speech.py
 !/Leggimi 0.7.1.txt
+!/.github/
+!/.github/workflows/
+!/LICENSE
+!/ROADMAP.md
+!/CHANGELOG.md
+!/SECURITY.md
+!/docs/INSTALL.md
+!/docs/README.it.md
+!/scripts/audit_public.py
+!/.github/workflows/tests.yml
