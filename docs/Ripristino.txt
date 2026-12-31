@@ -24,6 +24,11 @@ I comandi yuki_* e i percorsi interni restano invariati per compatibilità.
 9. Ripristinare chiavi API/URL servizi manualmente, in ambiente privato.
    Verificare /time, /web, /calc, memoria, profili, modalità temporanea.
 10. Conservare un backup dati verificato e separato dal codice Git.
+11. Dalla 0.7.4: verificare Pillow e le dipendenze documentali nel .venv
+    ripristinato (docs/requirements_documents.txt). Compilare il helper
+    Apple Vision se si desidera OCR, come in docs/INSTALL.md; il binario
+    non è distribuito. Provare allegati e /ocr ja. Non usare codice 0.7.3
+    su memoria già migrata a schema 3.
 
 Il ripristino automatico delle applicazioni macOS, dei modelli, permessi
 di sistema, password e cache non è implementato. Conservare guide e

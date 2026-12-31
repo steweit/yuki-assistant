@@ -1,5 +1,7 @@
 # 0.7.4 — Checkpoint di sviluppo 2A: backend immagini
 
+Nota storica: istruzioni del checkpoint precedente alla release. Per la versione finale seguire Leggimi 0.7.4.txt e docs/INSTALL.md.
+
 Questo checkpoint non è una release: VERSION e le interfacce restano 0.7.3.
 Non effettuarne il merge in main e non pubblicare tag. Continuare sul branch
 feature/attachments-0.7.4. I documenti e la UI arriveranno nelle fasi successive.

@@ -1,5 +1,21 @@
 # Yukikoe changelog
 
+## 0.7.4 — 2026-12-31
+
+- Local image attachments (PNG, JPEG, WebP) with normalization, metadata
+  removal and multimodal inference on a loopback API.
+- Bounded local extraction of PDF, DOCX, XLSX, CSV, TXT, Markdown and JSON.
+  Encrypted PDFs are rejected; legacy Office formats are not supported.
+- Chat file picker, drag and drop, clipboard screenshots, attachment
+  preview and explicit archived retrieval/download.
+- Optional Apple Vision OCR on macOS, with direct /ocr, /ocr ja, /ocr it
+  and /ocr en; limited scanned PDF recognition, no new resident model.
+- Memory schema 1 → 2 → 3; transactional attachment storage and migration,
+  original document bytes and normalized image bytes, integrity checks,
+  backup and deletion support. Temporary attachments are not archived.
+- Optional Pillow and document libraries; native helper built locally.
+  Browser microphone, weather and Japanese study tools remain planned.
+
 ## 0.7.3 — 2026-12-31
 
 - Search archived message contents globally or within a conversation, with

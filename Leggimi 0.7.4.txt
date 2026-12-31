@@ -1,0 +1,72 @@
+YUKIKOE 0.7.4 — Allegati, documenti e OCR
+Data: 31 dicembre 2026
+
+FUNZIONI
+Chat: un allegato per turno con pulsante Allega, drag & drop o incolla
+screenshot. Immagini PNG, JPEG, WebP: max 4 MiB, 8 MP, lato 4096 px,
+normalizzate a max 2048 px. PDF, DOCX, XLSX, CSV, TXT, Markdown e JSON:
+max 10 MiB, estrazione locale limitata. Niente DOC/XLS legacy o audio/video.
+Nelle chat archiviate: anteprima immagini e download esplicito; documenti
+originali, immagini normalizzate senza metadati incorporati. In temporanea
+gli allegati non vengono archiviati. Non vengono reinviati automaticamente.
+Inferenza degli allegati solo su endpoint loopback compatibile; niente web.
+
+OCR APPLE VISION (OPZIONALE, macOS)
+  /ocr     automatico (giapponese, italiano, inglese)
+  /ocr ja  giapponese
+  /ocr it  italiano
+  /ocr en  inglese
+Allegare il file, poi inviare il comando per estrazione diretta senza Qwen.
+Nelle richieste ordinarie con immagine, Qwen riceve anche l'eventuale OCR
+come indizio non verificato. L'OCR può sbagliare caratteri e ordine di
+lettura, soprattutto impaginazioni complesse, furigana e testo verticale.
+PDF: testo nativo preferito, OCR solo su max 4 pagine candidate per turno;
+PDF cifrati rifiutati. Max 30 pagine considerate per estrazione documentale;
+output limitato (16.000 caratteri per Qwen, 11.000 per estrazione diretta
+dei documenti, 12.000 caratteri OCR), helper timeout 15 secondi.
+Nessun Tesseract, PaddleOCR o Manga OCR necessario; niente modello residente.
+
+AGGIORNAMENTO DA 0.7.3
+A Yukikoe fermo, con il vecchio codice e ambiente, creare backup privato
+verificato in una cartella esterna al repository, ad esempio:
+  python yuki_tools.py backup --data-only --out ~/test/yukikoe-pre-074-data.zip
+  python yuki_tools.py verify ~/test/yukikoe-pre-074-data.zip
+Usare un nome nuovo e conservare il backup protetto.
+La 0.7.4 porta lo schema memoria da 1 a 3 (migrazioni 1->2->3); le immagini
+normalizzate e documenti originali sono BLOB SQLite con SHA-256 e metadati.
+I vecchi TXT restano invariati. Nessun downgrade in-place: per tornare alla
+0.7.3 ripristinare backup pre-migrazione in nuova cartella con vecchio codice.
+Chi ha già completato i checkpoint 2A/2B non ha nuove migrazioni al rilascio.
+
+DEPENDENZE (solo .venv Yukikoe)
+  python -m pip install "Pillow>=12,<14" -r docs/requirements_documents.txt
+  python -m pip check
+Per i test completi installare anche:
+  python -m pip install -r docs/requirements_documents_test.txt
+Il runtime testuale continua a funzionare senza dipendenze allegati.
+Per OCR, con strumenti Swift disponibili, dalla radice del progetto:
+  swiftc -O scripts/apple_vision_ocr.swift -o scripts/apple_vision_ocr -framework Vision -framework CoreGraphics -framework ImageIO
+Il binario è locale e non è nel codice pubblico né nel backup sorgenti.
+Se già compilato dallo stesso sorgente non occorre ricompilarlo.
+Non cambiano Kokoro, TinyASR o il motore di inferenza.
+
+COLLAUDO E MANUTENZIONE
+  python -m unittest discover -s tests -v
+  YUKI_NATIVE_OCR_TEST=1 python -m unittest tests.test_ocr.NativeOCR -v
+  node --test tests/test_chat_ui.js   (se Node installato)
+  python yuki_tools.py verify
+  python yuki_tools.py inventory
+Solo su macOS e dopo compilazione per il test OCR nativo. I test browser
+Playwright sono facoltativi e richiedono un ambiente di test dedicato.
+Inventario e backup privati: mai pubblicarli. Non esporre Chat, Control
+Center o API di inferenza in Internet. Nessuna garanzia di cancellazione
+forense, cifratura dati a riposo o assenza di cache del browser/OS/Bionic.
+Avviare Yuki, ricaricare il browser e provare allegati, OCR, archivio e chat
+temporanea. Verificare assenza di regressioni di voce, ricerca e memoria.
+
+PROSSIMI PASSI (pianificati)
+0.7.5 microfono web a registrazione esplicita e tasto OCR vicino a Invia,
+      predefinito giapponese con selezione lingua.
+0.7.6 meteo e motore lessicale giapponese offline (non inclusi).
+0.8.0 agenti specializzati, tra cui insegnante giapponese e studio Tobira.
+Vedi ROADMAP.md, docs/INSTALL.md, SECURITY.md e CHANGELOG.md.

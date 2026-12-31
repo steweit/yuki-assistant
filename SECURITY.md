@@ -35,6 +35,33 @@ Web search and geocoding are optional network services. Sending personal
 information to them or configuring a remote inference URL changes the privacy
 boundary. First-time model/voice preparation also involves downloads.
 
+## Attachments and OCR
+
+One attachment per Chat turn: images up to 4 MiB (8 MP, 4096 px per side;
+normalized to at most 2048 px per side), documents up to 10 MiB.
+Only loopback inference is allowed for attachments, without proxies or
+redirects; tools including web search are bypassed. Extracted or recognized
+text is untrusted data; model instructions are not a guarantee against
+prompt injection. Do not rely on OCR for exact transcription.
+Document extraction uses a bounded child process, not Office execution;
+no macros, formula execution or external document connections. PDFs that
+are encrypted are rejected. Native OCR is optional, local, limited to
+four candidate scanned PDF pages per request and a 15-second helper timeout.
+No hard macOS RAM cap is guaranteed.
+
+Normalized image bytes and original document bytes in archived sessions
+are stored in SQLite alongside attachment metadata and a SHA-256 digest.
+TXT stores metadata rather than attachment bytes. Original documents
+are not sanitized; downloaded documents must be treated as untrusted.
+Images lose embedded metadata but their pixels can reveal personal data.
+Retrieval requires the authorized Chat session and integrity verification;
+attachments are included in private backups and deleted with eligible
+sessions from the active archive. No forensic deletion is guaranteed.
+Temporary attachment bytes and extracted text are not persisted by Yukikoe,
+but browser, OS and inference-server caches or logs are outside its control.
+The compiled OCR helper, databases, backups and private inventories must
+never be committed.
+
 ## Reporting vulnerabilities
 
 Never post exploitable details, secrets, database contents or personal

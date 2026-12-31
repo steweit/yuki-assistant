@@ -1,5 +1,7 @@
 # Yukikoe 0.7.4 — Checkpoint 2B: backend documenti
 
+Nota storica: istruzioni del checkpoint precedente alla release. Per la versione finale seguire Leggimi 0.7.4.txt e docs/INSTALL.md.
+
 Non è una release: VERSION resta 0.7.3. Usare il branch della 2A.
 Nessuna modifica agli ambienti Kokoro/TinyASR, nessun servizio residente.
 La fase successiva aggiungerà il pulsante allega, anteprime e download nella Chat.

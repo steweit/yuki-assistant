@@ -1,4 +1,4 @@
-# Yukikoe Personal Assistant — 0.7.3
+# Yukikoe Personal Assistant — 0.7.4
 
 Assistente personale locale per macOS: voce, chat, strumenti deterministici,
 memoria SQLite e TXT, monitoraggio, gestione separata dei dati privati.
@@ -38,7 +38,7 @@ tests/            fixture sintetiche e regressione
 docs/             documentazione tecnica e operativa
 data/             creato al primo uso/migrazione, privato e ignorato
   memory/db/      SQLite delle sessioni e della memoria
-  memory/originali/  originali TXT
+  memory/originali/  originali TXT (metadati allegati; byte in SQLite)
   games/          SQLite, sources/ e media/
   inventory/      inventario di ambiente
   legacy/         eventuali note e import originali
@@ -59,6 +59,28 @@ e i modelli mantengono le proprie licenze. Vedi ../SECURITY.md.
   e TXT. Sessioni aperte, protette o collegate a ricordi non sono eliminabili.
 - I backup esterni restano; non è una cancellazione forense. Dopo una
   eliminazione archiviata viene svuotata la cronologia RAM del Control Center.
+
+## Allegati e OCR (0.7.4)
+
+- Un allegato per turno: PNG, JPEG, WebP (4 MiB, max 8 MP e 4096 px per lato),
+  PDF, DOCX, XLSX, CSV, TXT, Markdown, JSON (10 MiB).
+- Allega, trascina un file o incolla uno screenshot. Una chat archiviata
+  permette di mostrare le immagini e scaricare gli allegati; le immagini
+  sono normalizzate, i documenti originali. In temporanea non sono archiviati.
+- Con una domanda normale l'immagine va all'API multimodale locale e
+  l'eventuale OCR è un indizio; per i documenti viene inviato solo testo
+  estratto entro limiti. Per ulteriori analisi visive riallegare il file.
+- `/ocr` (auto), `/ocr ja`, `/ocr it`, `/ocr en`: estrazione diretta,
+  senza Qwen. Il helper Apple Vision va compilato localmente su macOS.
+- PDF con testo nativo: estrazione; scansioni: OCR di al massimo quattro
+  pagine candidate per richiesta. PDF cifrati non supportati.
+- L'OCR può sbagliare caratteri, furigana e ordine di lettura. Non è una
+  trascrizione verificata. La lettura di documenti lunghi può essere parziale.
+- Microfono web non ancora disponibile; la voce in uscita resta operativa.
+
+Prima di passare dalla 0.7.3 fare un backup privato verificato: lo schema
+memoria passa da 1 a 3. Per il ritorno alla 0.7.3 ripristinare il backup
+pre-migrazione in una directory separata. Vedi Leggimi 0.7.4.txt.
 
 ## Telemetria e privacy
 

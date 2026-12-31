@@ -15,6 +15,7 @@ Milestones are proposals, not delivery dates.
 - [x] Control Center, in-app wiki, runtime telemetry
 - [x] Yukikoe public identity and temporary-session numeric telemetry (0.7.2)
 - [x] Archived message search and guarded conversation deletion in Chat (0.7.3)
+- [x] Chat attachments, local document extraction and optional Apple Vision OCR (0.7.4)
 - [x] Optional LAN HTTPS and local-only default
 - [x] Regression tests, migrations and backup/recovery scripts
 
@@ -26,8 +27,16 @@ Milestones are proposals, not delivery dates.
   failure handling; distinguish online evidence from model knowledge.
 - [ ] **Memory UI:** browse, search, correct and remove saved facts, decisions
   and remaining session management; safe exports and imports.
-- [ ] Web microphone input (0.7.4, planned).
-- [ ] Web attachments (0.7.5, planned).
+- [ ] **0.7.5:** browser microphone input with explicit recording controls,
+  local speech recognition, microphone release after recording and no
+  always-on listening; OCR shortcut beside Send, Japanese by default,
+  with language selection.
+- [ ] **0.7.6:** integrate and test weather tool (external weather API,
+  explicit location queries) and offline Japanese lexical/morphological
+  engine; optional dependencies loaded on demand.
+- [ ] **0.8.0:** dedicated agents, starting with Japanese study: guided
+  reading with word-level reveals, Tobira progress, review and exercises,
+  pronunciation and kanji stroke order; separate from general chat.
 - [x] Updated public screenshots for the Yukikoe identity.
 - [ ] **Public installation:** clean bootstrap without a private inventory;
   reproducible dependency pins and instructions for compatible backends.
@@ -38,7 +47,7 @@ Milestones are proposals, not delivery dates.
 ## Longer term
 
 - [ ] Import and curate previous conversations.
-- [ ] Japanese study module: vocabulary, readings, grammar and review progress.
+- [ ] Extend the Japanese study module with curated materials and longitudinal progress.
 - [ ] Game catalogue editing and verified metadata enrichment.
 - [ ] Additional OS support and mobile-friendly clients.
 - [ ] Optional backend management and provider abstraction.

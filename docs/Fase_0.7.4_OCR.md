@@ -1,5 +1,7 @@
 # Yukikoe 0.7.4 — Checkpoint OCR (prima della release)
 
+Nota storica: istruzioni del checkpoint precedente alla release. Per la versione finale seguire Leggimi 0.7.4.txt e docs/INSTALL.md.
+
 Prerequisito: fase 3 collaudata. VERSION rimane 0.7.3. Nessuna migrazione SQLite,
 nuovo pacchetto Python, motore IA, modello residente o installazione Homebrew.
 Apple Vision è un componente opzionale solo macOS; Tesseract non è richiesto.

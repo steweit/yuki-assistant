@@ -1,5 +1,7 @@
 # Yukikoe 0.7.4 — Checkpoint 3: allegati nella Chat
 
+Nota storica: istruzioni del checkpoint precedente alla release. Per la versione finale seguire Leggimi 0.7.4.txt e docs/INSTALL.md.
+
 Prerequisito: fase 2B già installata e collaudata. VERSION rimane 0.7.3.
 Nessuna migrazione SQLite, nuova dipendenza runtime o modifica a Bionic, OCR,
 motore documentale, voce, Japanese Engine o Control Center.

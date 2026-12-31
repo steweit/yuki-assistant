@@ -15,8 +15,10 @@ on a new machine expecting it to discover every dependency automatically.
 
 The public name is Yukikoe; the assistant is called Yuki. The command names,
 `YUKI_*` settings, LAN credentials and private data paths remain unchanged
-for compatibility with earlier releases. Version 0.7.3 needs no new
-dependencies or database migration.
+for compatibility with earlier releases. Version 0.7.4 adds optional image
+and document dependencies and migrates memory schema 1 → 2 → 3 at first
+archive startup. Stop Yukikoe and take a verified private data backup before
+upgrading. Do not open the migrated database with the 0.7.3 code.
 
 ## Manual preparation (reference workflow)
 
@@ -53,6 +55,39 @@ dependencies or database migration.
    ```
    Open Chat at http://127.0.0.1:8766 and Control Center at
    http://127.0.0.1:8765. The terminal accepts text or voice.
+
+## Attachments and native OCR (0.7.4)
+
+With the Yukikoe virtual environment active, not the Kokoro environment:
+
+```bash
+python -m pip install "Pillow>=12,<14" -r docs/requirements_documents.txt
+python -m pip check
+```
+
+Pillow enables validated images; pypdf, python-docx and openpyxl enable
+PDF, DOCX and XLSX. For full document regression tests, install
+`docs/requirements_documents_test.txt` as a requirements file (adds reportlab
+for synthetic PDFs). Text-only chat does not require these optional packages.
+The multimodal inference server must support image_url and run on loopback.
+
+For Apple Vision OCR on a Mac with Swift/Xcode Command Line Tools installed,
+compile the optional helper from the repository root:
+
+```bash
+swiftc -O scripts/apple_vision_ocr.swift -o scripts/apple_vision_ocr -framework Vision -framework CoreGraphics -framework ImageIO
+YUKI_NATIVE_OCR_TEST=1 python -m unittest tests.test_ocr.NativeOCR -v
+```
+
+The executable is local, ignored by Git and excluded from source backups.
+Rebuild it after restoration or source changes. Without it, normal image
+inference and native document text extraction remain available. OCR uses
+Apple Vision, not Tesseract or a second model. The native test requires
+Pillow and reportlab. See the [Italian release notes](../Leggimi%200.7.4.txt).
+
+After updating and checking dependencies, refresh the private environment
+inventory with `python yuki_tools.py inventory` while Yukikoe is stopped.
+Never publish the inventory.
 
 ## Configuration
 

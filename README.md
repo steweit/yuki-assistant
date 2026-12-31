@@ -3,7 +3,7 @@
 **A local-first personal AI assistant for macOS.** Voice, chat, persistent memory,
 deterministic tools and system monitoring — with a replaceable inference backend.
 
-**Status:** experimental, in active development · version **0.7.3**.
+**Status:** experimental, in active development · version **0.7.4**.
 
 Formerly published as Yuki Assistant. Yukikoe is the project name; Yuki remains
 the assistant's conversational name and the internal technical prefix. Existing
@@ -22,6 +22,13 @@ user's memory or collection.
   configurable reasoning, archived and temporary conversations. Search saved messages
   across the archive or within a chat, jump to matches, and delete closed
   unprotected conversations after explicit confirmation.
+- **Chat attachments:** one PNG/JPEG/WebP image or PDF, DOCX, XLSX, CSV,
+  TXT, Markdown or JSON document per turn. File chooser, drag and drop,
+  pasted screenshots, archived previews and downloads. Local multimodal
+  inference for images, bounded local document extraction, optional native
+  Apple Vision OCR (including selected scanned PDF pages). Use `/ocr ja`
+  for direct Japanese transcription without inference. Microphone input
+  in the browser is not yet implemented.
 - **Voice console:** offline speech recognition with TinyASR; Kokoro speech
   synthesis for Italian, English and Japanese; interruptible responses.
 - **Memory:** SQLite plus original text transcripts, personal facts and decisions.
@@ -65,7 +72,9 @@ installation uses an independently running Bionic server with a compatible
 local chat-completions API. A model, audio dependencies and model caches must be
 installed separately. They are **not** bundled with this repository.
 
-See [installation and requirements](docs/INSTALL.md). The existing installer
+Existing 0.7.3 users: back up private data with Yukikoe stopped before the
+first 0.7.4 startup; memory schema migrates from 1 to 3. See
+[release notes](Leggimi%200.7.4.txt) and [installation and requirements](docs/INSTALL.md). The existing installer
 recreates a previously captured environment; a fully automated clean install
 for new users is still planned.
 
@@ -112,7 +121,11 @@ The normal temporary context and optional read-only memory access are unchanged.
 Personal archives, games, audio, inventories, credentials and model files stay
 outside version control. Optional web search and online geocoding send queries
 to external services; a remote inference API can receive conversation context.
-Local-first does not imply encryption at rest or zero network traffic.
+Attachment inference is restricted to a loopback endpoint. Archived images
+are normalized and documents are retained as original bytes in SQLite;
+temporary attachments are not archived by Yukikoe. OCR and extractors may
+be inaccurate or incomplete. Local-first does not imply encryption at rest
+or zero network traffic.
 See [security policy and limitations](SECURITY.md).
 
 ## Roadmap and documentation

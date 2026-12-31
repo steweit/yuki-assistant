@@ -33,7 +33,7 @@
   <button class="nav" data-tab="roadmap"><span class="nav-icon">≡</span>Roadmap</button>
   <button class="nav" data-tab="wiki"><span class="nav-icon">▤</span>Wiki comandi</button>
  </nav></div>
- <div class="side-bottom"><div class="local-status"><span class="dot dot-green"></span><div><strong id="access-label">Ambiente locale</strong><small id="access-detail">Solo questo dispositivo</small></div></div><div class="version">Yukikoe <span>v0.7.3</span></div></div>
+ <div class="side-bottom"><div class="local-status"><span class="dot dot-green"></span><div><strong id="access-label">Ambiente locale</strong><small id="access-detail">Solo questo dispositivo</small></div></div><div class="version">Yukikoe <span>v0.7.4</span></div></div>
 </aside>
 <main>
 <header class="topbar"><div class="crumb"><span>Yukikoe</span><span class="slash">/</span><strong id="crumb">Panoramica</strong></div><div class="top-actions"><span id="connection" class="status-pill warn"><i></i> Connessione…</span><button id="pause" class="btn small" aria-pressed="false">Ⅱ <span>Pausa</span></button><button id="refresh" class="btn small icon-only" title="Aggiorna ora" aria-label="Aggiorna ora">↻</button></div></header>
@@ -120,13 +120,13 @@
 </section>
 <section class="screen hidden" id="roadmap">
  <div class="heading"><div><h1>Roadmap</h1><p>Funzionalità realizzate, prossimi sviluppi e lacune emerse durante i test.</p></div></div>
- <div class="roadmap-banner card"><div><span class="eyebrow">VERSIONE ATTUALE</span><h2>0.7.3 · Ricerca e gestione Chat</h2><p>Ricerca nei messaggi, navigazione nell'archivio ed eliminazione con conferma. Le date future non sono ancora definite.</p></div><button class="btn" data-go="memory">Workspace Memoria</button></div>
+ <div class="roadmap-banner card"><div><span class="eyebrow">VERSIONE ATTUALE</span><h2>0.7.4 · Allegati e OCR</h2><p>Immagini, documenti e OCR locale Apple Vision nella Chat. Prossima priorità: microfono web. Le date future non sono ancora definite.</p></div><button class="btn" data-go="memory">Workspace Memoria</button></div>
  <div class="guide-toolbar"><label for="roadmap-filter">Filtra per stato</label><select id="roadmap-filter"><option value="all">Tutti</option><option value="done">Realizzati</option><option value="current">Versione corrente</option><option value="planned">Pianificati</option></select><span id="roadmap-count" class="guide-count"></span></div>
  <div id="roadmap-list" class="roadmap-list"></div>
  <article class="card spaced"><div class="card-heading"><div><h3>Backlog strumenti e affidabilità</h3><p>Necessità emerse nell'utilizzo reale; ordine e scelta dei servizi da definire.</p></div></div><div id="backlog-list" class="guide-grid"></div></article>
 </section>
 <section class="screen hidden" id="wiki">
- <div class="heading"><div><h1>Wiki comandi</h1><p>Guida Yukikoe · versione 0.7.3. Comandi da copiare nel Terminale del Mac, non da eseguire nel browser.</p></div></div>
+ <div class="heading"><div><h1>Wiki comandi</h1><p>Guida Yukikoe · versione 0.7.4. Comandi da copiare nel Terminale del Mac, non da eseguire nel browser.</p></div></div>
  <div class="card wiki-start"><div><h3>Avvio rapido</h3><p>Apri il Terminale del Mac. Usa il percorso della tua installazione al posto di ~/Yuki, se diverso. Bionic deve essere disponibile per le domande a Qwen.</p><p class="note">Yukikoe è il nome del progetto; Yuki resta il nome dell’assistente e il prefisso tecnico. File, comandi, percorsi e dati esistenti non cambiano.</p></div><div id="wiki-quick"></div></div>
  <div class="guide-toolbar"><label for="wiki-search">Cerca comando o argomento</label><input id="wiki-search" type="search" placeholder="Es. mute, Sara, LAN, backup…" autocomplete="off"><span id="wiki-count" class="guide-count"></span></div>
  <div id="wiki-list" class="wiki-list"></div>

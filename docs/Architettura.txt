@@ -1,7 +1,7 @@
-ARCHITETTURA YUKIKOE 0.7.3
+ARCHITETTURA YUKIKOE 0.7.4
 Il nome pubblico è Yukikoe; Yuki resta il nome conversazionale e il
 prefisso tecnico storico. Nessun cambio a CLI, API, credenziali, var.
-ambiente, schema o percorsi dati.
+ambiente o percorsi dati; lo schema memoria si evolve con migrazioni.
 Il terminale avvia un solo processo principale, un worker per SQLite,
 un worker Kokoro persistente, un monitor e Chat. Il gate serializza
 le richieste da voce e browser. Non avviare due versioni sullo stesso archivio.
@@ -18,15 +18,15 @@ Non inserire segreti nel sorgente, né nella riga di comando da condividere.
 DATI: data/memory/ conserva la precedente struttura interna db/originali.
 data/games/ conserva lo schema 1 e i file originali del catalogo. Non
 mescolare i due archivi. Ogni nuova area (finanze, documenti, studio)
-avrà un proprio schema/db e policy accesso. Foto esterne al DB, con
-metadati/percorso relativo/digest. Non cambiare schema senza migrazione.
+avrà un proprio schema/db e policy accesso. Le foto del catalogo sono
+previste esterne al DB; gli allegati Chat hanno BLOB e digest in SQLite. Non cambiare schema senza migrazione.
 data/legacy/ contiene copie opzionali di note/, import/, docs/ precedenti.
 La memoria conserva una preferenza privata user_label per compatibilità
 con il formato TXT esistente. Le nuove installazioni usano Utente.
 
 RELEASE: 0.6.5 struttura modulare senza riscrittura del motore.
 0.7.0 integrazione giochi: agents/games_tool.py, route games in voce e Chat; sola lettura, nessun invio al modello o al web per la ricerca. Filtro famiglia/piattaforma, pagine di otto, metadati legacy non verificati.
-Obsidian, dati finanziari, documenti, web avanzato e Gmail rimangono futuri.
+Obsidian, dati finanziari, archivio documentale indicizzato, web avanzato e Gmail rimangono futuri.
 Non numerare i file .py per release: usare Git e VERSION. I file schema
 hanno invece versione propria, svincolata dalla versione dell'applicazione.
 SOURCE_FILES.txt e .gitignore devono essere aggiornati se si aggiungono
@@ -47,3 +47,22 @@ La ricerca temporanea resta nel browser. La vista focalizzata è in sola
 lettura finché non si torna ai messaggi recenti. Eliminazione via gate e
 worker SQLite: verifiche sessione, protezione, ricordi, TXT, quindi Archive.remove.
 Nessun cambio schema. La cronologia RAM del Control Center viene azzerata.
+
+0.7.4: app/attachments.py valida e normalizza immagini e classifica
+documenti. app/document_tool.py estrae testo in un processo figlio
+con limiti di input, pagine, righe e timeout. app/ocr.py invoca il helper
+Swift Apple Vision su stdin/stdout e termina per richiesta; nessun processo
+OCR residente. PDF con testo nativo non vengono rasterizzati; fino a 4
+pagine candidate prive di testo per richiesta possono usare OCR.
+Comandi /ocr diretti non interpellano Qwen. Immagini e testo estratto
+per inferenza passano esclusivamente dall'API loopback, senza proxy o
+redirect e senza routing verso altri tool. Nessun reinvio automatico
+dei file dei turni precedenti.
+Schema memoria 1 -> 2 -> 3: tabella attachments per immagini normalizzate
+e documenti originali; ID, MIME, nome, dimensione e hash verificati.
+I vecchi TXT restano invariati. In archivio i nuovi TXT riportano metadati
+e SQLite contiene i byte; in temporanea nessun salvataggio degli allegati.
+Migrazione additiva e ricostruzione transazionale della tabella, backup
+privati comprensivi di BLOB. Downgrade solo da copia pre-migrazione.
+Chat usa un allegato per turno; upload, recupero e inferenza condividono
+il gate. L'OCR non è una verifica di attendibilità del contenuto.
