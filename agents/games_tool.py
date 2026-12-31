@@ -11,9 +11,11 @@ class Result:
     answer: str
     detail: str
     ok: bool = True
+    speech: str | None = None
 
 HELP = """Catalogo videogiochi (sola lettura).
 /giochi statistiche
+/giochi piattaforme
 /giochi cerca TITOLO
 /giochi codice CODICE
 /giochi id NUMERO
@@ -66,16 +68,32 @@ def parse(text):
             elif platform is None: platform=part
             else: return ("invalid","",None,1)
         if not body or db.norm(body) in ("aiuto","help"): return ("help","",None,1)
-        m=re.fullmatch(r"(statistiche|stats|cerca|codice|id|lista|genere|lingua|mancanti)(?:\s+(.+))?",body,re.I)
+        m=re.fullmatch(r"(statistiche|stats|piattaforme|console|cerca|codice|id|lista|genere|lingua|mancanti)(?:\s+(.+))?",body,re.I)
         if m:
             mode=db.norm(m[1]);q=(m[2] or "").strip()
             if mode=="lista" and q and not platform: platform=q;q=""
-            return ({"stats":"statistiche"}.get(mode,mode),q,platform,page)
+            return ({"stats":"statistiche","console":"piattaforme"}.get(mode,mode),q,platform,page)
         return ("cerca",body,platform,page)
     if t.startswith("/"): return None
     t=re.sub(r"^(?:mi dici|mi sai dire|mi puoi dire|puoi dirmi|sai dirmi|dimmi)\s+(?:se\s+)?","",t,flags=re.I)
     if re.fullmatch(r"(?:quanti|quante) (?:video)?giochi (?:ho|possiedo)(?: in (?:tutto|totale))?",t,re.I):
+        return ("total","",None,1)
+    if re.fullmatch(r"(?:suddividi|raggruppa|elencami) (?:i miei|i) giochi per (?:console|piattaforma)",t,re.I):
         return ("statistiche","",None,1)
+    # Personal platform inventory: never ask the language model to guess.
+    personal=bool(re.search(r"\b(?:ho|possiedo|possiedo già|miei|mie|mia|mio)\b",t,re.I))
+    collection=bool(re.search(r"\b(?:(?:video)?gioc(?:o|hi)|collezione|catalogo|ludoteca)\b",t,re.I))
+    platform_words=bool(re.search(r"\b(?:piattaform[ae]|console|consolle|sistemi)\b",t,re.I))
+    if personal and collection and platform_words:
+        title_question=re.fullmatch(r"(?:su|per|in) (?:quali|che) (?:piattaforme|console|consolle|sistemi) (?:ho|possiedo) (?:il (?:video)?gioco) (.+)",t,re.I)
+        if title_question: return ("cerca",title_question[1],None,1)
+        if re.search(r"\b(?:per|suddividi|raggruppa)\s+(?:ogni\s+)?(?:piattaform[ae]|console|consolle)\b",t,re.I) and re.search(r"\b(?:quanti|conteggio|numero|suddividi|raggruppa)\b",t,re.I):
+            return ("statistiche","",None,1)
+        generic_games=r"(?:(?:tutti|alcuni)\s+)?(?:(?:i|dei|miei)\s+)?(?:miei\s+)?(?:video)?giochi"
+        inventory=r"(?:(?:ho|possiedo)\s+"+generic_games+r"|"+generic_games+r"\s+(?:che\s+)?(?:ho|possiedo))"
+        if re.fullmatch(r"(?:(?:elencami|mostrami|fammi vedere|quali sono|quali|quante|lista|elenco)\s+)?(?:tutt[ei]\s+)?(?:(?:le|i)\s+)?(?:mie\s+|miei\s+)?(?:piattaforme|console|consolle|sistemi)\s+(?:(?:su cui|sulle quali|in cui|per cui|per le quali|dove|con cui|con)\s+"+inventory+r"|dei miei (?:video)?giochi|della mia (?:collezione|ludoteca)|del mio catalogo)",t,re.I) or re.fullmatch(r"(?:su|per|in) (?:quali|quante|che) (?:piattaforme|console|consolle|sistemi) "+inventory,t,re.I):
+            mode="platform_count" if re.search(r"\bquante\b",t,re.I) else "piattaforme"
+            return (mode,"",None,1)
     m=re.fullmatch(r"(?:quanti|quante) (?:video)?giochi (?:ho|possiedo) (.+)",t,re.I)
     if m:
         rest,p=split_platform(" "+m[1])
@@ -108,6 +126,10 @@ def parse(text):
     if m:
         q,p=split_platform(m[1])
         if p and q: return ("cerca",q.strip(' "'),p,1)
+    # Explicit personal catalogue questions not understood by the parser:
+    # report the limitation instead of generating imaginary collection data.
+    if personal and collection and re.search(r"\b(?:quali|quanti|quante|elencami|elenca|mostrami|lista|elenco|cerca|consigliami|che|quale|tutte|tutti)\b",t,re.I) and not re.match(r"^(?:come|perché|perche)\b",t,re.I):
+        return ("unsupported","",None,1)
     return None
 
 def describe(r):
@@ -143,15 +165,26 @@ class GamesTool:
     def execute(self,request):
         mode,q,platform,page=request
         try:
-            if mode=="help": return Result(HELP,"Guida catalogo")
+            if mode=="help": return Result(HELP,"Guida catalogo",speech="La guida del catalogo è sullo schermo.")
             if mode=="invalid": raise ValueError("Comando non valido. Usa /giochi aiuto.")
             filters=platform_filter(platform) if platform else {}
+            if mode=="unsupported":
+                return Result("Non ho riconosciuto questa domanda sul tuo catalogo. Non posso inventare i dati. Usa /giochi aiuto o /giochi piattaforme.","Richiesta catalogo non riconosciuta",False)
+            if mode in ("piattaforme","platform_count"):
+                if q or platform or page!=1: raise ValueError("Usa /giochi piattaforme senza altri filtri.")
+                platforms=db.stats(self.root)["platforms"]
+                summary=f"Hai giochi su {len(platforms)} piattaforme o etichette del catalogo."
+                answer=summary if mode=="platform_count" else summary+"\n"+", ".join(p["platform"] for p in platforms)+"."
+                return Result(answer,"Piattaforme SQLite",speech=summary+(" L'elenco è sullo schermo." if mode=="piattaforme" else ""))
+            if mode=="total":
+                count=db.stats(self.root)["owned"]
+                return Result(f"Hai {count} voci nel catalogo (edizioni possedute).","Conteggio SQLite",speech=f"Hai {count} giochi nel catalogo.")
             if mode=="statistiche" and not platform:
                 s=db.stats(self.root)
                 lines=[f"Hai {s['owned']} voci possedute nel catalogo (edizioni, non titoli unici)."]
                 lines.extend(f"{p['platform']}: {p['count']}" for p in s["platforms"])
                 lines.append(f"Genere mancante: {s['missing_genre']}; lingue mancanti: {s['missing_languages']}.")
-                return Result("\n".join(lines),"Statistiche SQLite")
+                return Result("\n".join(lines),"Statistiche SQLite",speech=f"Hai {s['owned']} giochi nel catalogo. Il dettaglio delle piattaforme è sullo schermo.")
             if mode in ("cerca","codice","id"):
                 if not q: raise ValueError("Specifica titolo, codice o ID.")
                 if mode=="id" and not re.fullmatch(r"[1-9][0-9]{0,17}",q): raise ValueError("ID non valido.")
@@ -161,7 +194,7 @@ class GamesTool:
                 if not exact and mode=="cerca":
                     r=db.search(self.root,q,"partial",**filters,limit=PAGE_SIZE,offset=(page-1)*PAGE_SIZE)
                 h=f"CE L'HAI — {r['count']} edizioni corrispondenti." if exact else f"Possibili corrispondenze: {r['count']}. Titolo non identificato con certezza." if r["count"] else "NON RISULTA nel catalogo per questa ricerca. Verifica titolo, codice o piattaforma."
-                return Result(list_answer(r["records"],r["count"],page,h) if r["count"] else h,"Ricerca SQLite")
+                return Result(list_answer(r["records"],r["count"],page,h) if r["count"] else h,"Ricerca SQLite",speech=h+" Il dettaglio è sullo schermo." if r["count"]>1 else None)
             if mode not in ("lista","count","statistiche","genere","genre_count","lingua","language_count","mancanti"):
                 raise ValueError("Comando non riconosciuto.")
             with db.connect(self.root) as con:
@@ -189,7 +222,7 @@ class GamesTool:
             count=len(rows); label=f" per {platform}" if platform else ""
             heading=f"{count} voci possedute{label}"+(f" con filtro {q}" if q else "")+"."
             if mode in ("count","statistiche","genre_count","language_count"): return Result(heading,"Conteggio SQLite")
-            return Result(list_answer(rows[(page-1)*PAGE_SIZE:page*PAGE_SIZE],count,page,heading),"Elenco SQLite")
+            return Result(list_answer(rows[(page-1)*PAGE_SIZE:page*PAGE_SIZE],count,page,heading),"Elenco SQLite",speech=heading+" L’elenco è sullo schermo." if count>1 else None)
         except FileNotFoundError: return Result("Archivio videogiochi non disponibile sul Mac. Nessuna risposta inventata.","Database assente",False)
         except ValueError as e: return Result(str(e),"Richiesta non valida",False)
         except (OSError,sqlite3.Error): return Result("Archivio videogiochi non leggibile. Verifica con python yuki_games.py verify.","Errore SQLite",False)

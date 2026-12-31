@@ -1,4 +1,4 @@
-# Yuki Personal Assistant — 0.7.0
+# Yuki Personal Assistant — 0.7.1
 
 Assistente personale locale per macOS: voce, chat, strumenti deterministici,
 memoria SQLite e TXT, monitoraggio, gestione separata dei dati privati.
@@ -46,6 +46,8 @@ distribuzione pubblica: valutarla prima di rendere pubblico il repository.
 
 ## Collaudo
 `python -m unittest discover -s tests -v`
+
+La 0.7.1 aggiunge Kokoro multilingue con modello condiviso, interruzione vocale e riepiloghi; preparazione: vedere Leggimi 0.7.1.txt.
 
 La versione 0.7.0 aggiunge il catalogo conversazionale alla struttura modulare 0.6.5; nessuna modifica
 dello schema SQLite giochi o memoria. Vedi docs/Architettura.txt.

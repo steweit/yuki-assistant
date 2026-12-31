@@ -1,6 +1,7 @@
 .gitignore
 Leggimi 0.6.5.txt
 Leggimi 0.7.0.txt
+Leggimi 0.7.1.txt
 README.md
 SOURCE_FILES.txt
 VERSION
@@ -16,6 +17,7 @@ app/memory.py
 app/metrics.py
 app/paths.py
 app/session.py
+app/speech.py
 config/__init__.py
 config/settings.py
 database/games_schema_001.sql
@@ -51,6 +53,7 @@ tests/test_memoria.py
 tests/test_metrics.py
 tests/test_migration.py
 tests/test_qwen.py
+tests/test_speech.py
 tests/test_web.py
 yuki_control.py
 yuki_games.py

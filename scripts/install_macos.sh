@@ -19,7 +19,7 @@ import json, os, platform, re, shutil, subprocess, sys
 from pathlib import Path
 root,inv,mode=Path(sys.argv[1]),Path(sys.argv[2]),sys.argv[3]
 data=json.loads((inv/"inventario.json").read_text())
-if data.get("schema")!=1 or data.get("release") not in ("0.6.1","0.6.2","0.6.2.1","0.6.2.2","0.6.2.3","0.6.3","0.6.3.2","0.6.4","0.6.5","0.7.0"):
+if data.get("schema")!=1 or data.get("release") not in ("0.6.1","0.6.2","0.6.2.1","0.6.2.2","0.6.2.3","0.6.3","0.6.3.2","0.6.4","0.6.5","0.7.0","0.7.1"):
     raise SystemExit("Inventario incompatibile.")
 if platform.machine()!=data["system"]["architecture"]:
     raise SystemExit("Architettura diversa; occorre una procedura adattata.")

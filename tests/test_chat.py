@@ -87,10 +87,43 @@ class TestChat(unittest.TestCase):
         ev=self.send("/giochi aiuto")
         self.assertEqual(ev[0]["route"],"games")
         self.assertEqual(self.owner.control.counts["games"],1)
+        ev=self.send("Quali sono tutte le piattaforme su cui ho i giochi?")
+        self.assertEqual(ev[0]["route"],"games")
+        self.assertEqual(ev[-1]["state"],"complete")
+        self.assertEqual(self.seen,[])
         self.server.service.games=GamesTool(root/"absent")
         ev=self.send("/giochi statistiche",temporary=False)
         self.assertEqual(ev[-1]["state"],"error")
         self.assertEqual(self.owner.control.counts["errors"],1)
+        self.assertEqual(self.seen,[])
+
+    def test_stop_audio_preserves_text(self):
+        started=threading.Event()
+        rid=str(uuid.uuid4())
+        old=self.server.service.audio
+        def wait_audio(text,voice,cancel,send):
+            from interfaces.chat import Cancelled
+            started.set()
+            for _ in range(300):
+                if cancel.is_set(): raise Cancelled()
+                threading.Event().wait(.01)
+            self.fail("Audio non interrotto")
+        self.server.service.audio=wait_audio
+        result=[]
+        t=threading.Thread(target=lambda:result.extend(self.send("Prova audio",temporary=False,voice="sara",request_id=rid)))
+        t.start()
+        self.assertTrue(started.wait(5))
+        self.assertTrue(self.post("/api/stop-audio",{"request_id":rid})["stopped"])
+        t.join(5);self.assertFalse(t.is_alive())
+        self.assertEqual(result[-1]["state"],"complete")
+        self.assertIn("Risposta di prova.",self.get("/api/history?id="+result[0]["id"])["messages"][1]["body"])
+        self.server.service.audio=old
+        self.assertEqual(self.send("Nuova domanda")[-1]["state"],"complete")
+
+    def test_tts_direct(self):
+        ev=self.send("/tts [en]Steam[/en]",voice="sara")
+        self.assertEqual(ev[0]["route"],"tts")
+        self.assertEqual(ev[-1]["state"],"complete")
         self.assertEqual(self.seen,[])
 
     def test_routes_security(self):

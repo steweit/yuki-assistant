@@ -12,7 +12,7 @@
   <div class="side-label">CONVERSAZIONI</div>
   <input id="filter" type="search" placeholder="Cerca nelle sessioni" aria-label="Cerca sessioni">
   <div id="history" class="history"></div>
-  <div class="side-footer"><span class="dot"></span><span>Archivio locale</span><span class="version">0.7.0</span></div>
+  <div class="side-footer"><span class="dot"></span><span>Archivio locale</span><span class="version">0.7.1</span></div>
 </aside>
 <main>
 <header>
@@ -33,7 +33,7 @@
 </div>
 <div class="bottom">
   <div id="metrics" class="metrics" hidden></div>
-  <div id="audio-panel" class="audio-panel" hidden><span>Audio della risposta</span><button id="play" class="subtle">Riproduci</button><button id="pause" class="subtle">Pausa</button><span id="audio-status"></span></div>
+  <div id="audio-panel" class="audio-panel" hidden><span>Audio della risposta</span><button id="play" class="subtle">Riproduci</button><button id="pause" class="subtle">Pausa</button><button id="stop-audio" class="subtle">■ Stop audio</button><span id="audio-status"></span></div>
   <div class="mode-note" id="mode-note"><span class="privacy-mark">◈</span> Temporanea · messaggi solo in memoria, non in SQLite né TXT.</div>
   <form id="composer" class="composer"><textarea id="message" rows="2" placeholder="Scrivi un messaggio a Yuki…" maxlength="12000" aria-label="Messaggio"></textarea><div class="composer-bottom"><span>Invio per inviare · Maiusc+Invio per andare a capo</span><button id="stop" type="button" class="subtle" hidden>■ Interrompi</button><button type="submit" id="send" class="primary send">Invia <span>↑</span></button></div></form>
   <div class="footnote">Yuki può commettere errori. Le informazioni importanti vanno verificate.</div>

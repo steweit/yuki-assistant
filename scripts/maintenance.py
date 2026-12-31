@@ -30,7 +30,7 @@ def source_files(root):
     for name in names:
         rel=safe_path(name)
         allowed_dirs={"app","agents","interfaces","config","database","scripts","tests","docs"}
-        allowed_root={"VERSION","SOURCE_FILES.txt",".gitignore","README.md","Leggimi 0.6.5.txt","Leggimi 0.7.0.txt","yuki_voice.py","yuki_control.py","yuki_tools.py","yuki_games.py","yuki_migrate.py"}
+        allowed_root={"VERSION","SOURCE_FILES.txt",".gitignore","README.md","Leggimi 0.6.5.txt","Leggimi 0.7.0.txt","Leggimi 0.7.1.txt","yuki_voice.py","yuki_control.py","yuki_tools.py","yuki_games.py","yuki_migrate.py"}
         if (len(rel.parts)==1 and name not in allowed_root) or (len(rel.parts)>1 and (rel.parts[0] not in allowed_dirs or "local" in rel.parts or rel.suffix not in {".py",".js",".html",".css",".sql",".sh",".txt",".md"} or SECRET_RE.search(rel.name))):
             raise ValueError("Dati privati nel manifest sorgenti")
         p=root/rel

@@ -1,0 +1,69 @@
+YUKI 0.7.1 — VOCE MULTILINGUE E STOP AUDIO
+Aggiornamento sorgenti della 0.7.0; nessun database, CSV o ambiente incluso.
+
+INSTALLAZIONE (Mac già funzionante):
+NOME_UTENTE è un esempio: sostituiscilo con il nome dell’account macOS.
+1. Chiudi Yuki con q. Nel Terminale:
+   cd /Users/NOME_UTENTE/Yuki-next
+   git status --short
+   git branch --show-current
+   Se il branch è main e non ci sono modifiche:
+   git switch -c feature/voice-0.7.1
+   In caso diverso fermati; se sei già sul branch corretto e pulito, prosegui.
+2. Copia Yuki_0.7.1_sorgenti.zip in /Users/NOME_UTENTE/
+   unzip -o "/Users/NOME_UTENTE/Yuki_0.7.1_sorgenti.zip" -d "/Users/NOME_UTENTE/Yuki-next"
+3. Prepara ESCLUSIVAMENTE l'ambiente Kokoro esistente:
+   /Users/NOME_UTENTE/KokoroTest/.venv/bin/python -m pip freeze > /Users/NOME_UTENTE/Yuki-next/data/kokoro-before-071.txt
+   /Users/NOME_UTENTE/KokoroTest/.venv/bin/python -m pip install "misaki[ja,en]==$(/Users/NOME_UTENTE/KokoroTest/.venv/bin/python -c 'from importlib.metadata import version; print(version("misaki"))')" cmudict
+   /Users/NOME_UTENTE/KokoroTest/.venv/bin/python -m unidic download
+   /Users/NOME_UTENTE/KokoroTest/.venv/bin/python -m pip check
+   Se pip fallisce o rileva conflitti, fermati e manda il log. Non disinstallare componenti.
+   Il pin conserva la versione Misaki esistente; le dipendenze aggiuntive possono richiedere
+   download o compilazione. L'inventario privato resta in data/ (ignorato da Git).
+4. Scarica e verifica tutte le voci in cache (connessione Internet richiesta una sola volta):
+   /Users/NOME_UTENTE/KokoroTest/.venv/bin/python /Users/NOME_UTENTE/Yuki-next/interfaces/kokoro_worker.py --prepare
+   Compatibilità verificata sul Mac: Torch 2.15.0. Se --prepare fallisce con
+   "module torch.jit has no attribute script" su Torch 2.16, nell’ambiente Kokoro
+   esegui pip install --dry-run "torch==2.15.0", poi pip install "torch==2.15.0"
+   e pip check, infine ripeti --prepare. Non modificare la venv di Yuki.
+   Attendi "Preparazione Kokoro completata". Non proseguire se compare un errore.
+   La sintesi normale imposta HF_HUB_OFFLINE=1; non scarica voci durante le risposte.
+5. source /Users/NOME_UTENTE/Yuki-next/.venv/bin/activate
+   python -m unittest discover -s tests -v
+   python yuki_tools.py verify
+   python yuki_games.py verify
+6. python yuki_voice.py --lan
+   Ricarica Control Center e Chat; in caso di UI vecchia ricarica senza cache.
+
+PROVE
+   Quanti giochi ho? (solo totale delle proprie edizioni)
+   Su quali piattaforme ho giochi? (etichette effettive dal database)
+   /giochi piattaforme (elenco a video, riepilogo vocale)
+   /giochi statistiche (dettaglio solo a video + riepilogo vocale)
+   /tts Steam è una piattaforma per videogiochi.
+   /tts [en]Hello, this is a voice test.[/en]
+   /tts [ja]新聞を読みます。[/ja]
+   /tts [it]La parola[/it] [ja]新聞[/ja] [it]significa giornale.[/it]
+   I tag si possono usare anche in Chat con /tts, su testi brevi.
+   Voci giapponesi: Alpha, Gongitsune, Kumo; Nezumi e Tebukuro escluse.
+   In Control Center > Impostazioni: seleziona lingua/voce/velocità, salva,
+   premi Prova. Le modifiche valgono per la sessione corrente, non sono permanenti.
+   In console durante risposta o lettura: Ctrl+C torna al prompt.
+   A prompt inattivo Ctrl+C termina Yuki; q termina normalmente.
+   In Chat: Stop audio interrompe la sintesi e playback senza rimuovere il testo;
+   Interrompi interrompe la richiesta intera. Pausa mantiene l'audio.
+   Se interrompi durante sintesi Kokoro, il worker può dover ripartire.
+
+LIMITI
+   Kana/kanji automaticamente giapponesi (non è un identificatore cinese/giapponese universale).
+   Inglese: euristiche conservative e dizionario locale; parole ambigue possono richiedere tag.
+   Non sono garantiti accento tonale o letture corrette di tutti i nomi/kanji.
+   Usa il linguaggio forzato per confronti di pronuncia. Le voci Alice e mute
+   restano selezionabili; nessun ripiego automatico su Alice in caso di errore Kokoro.
+   Verifica acustica e consumi reali sul Mac indispensabili.
+   TinyASR resta configurato per italiano; input vocale giapponese non modificato.
+
+GIT
+   Dopo il collaudo: git status --short, git add ., confronto SOURCE_FILES.txt
+   con git ls-files. Controlla modifiche ai permessi degli script. Solo dopo
+   commit e pull request. Non pubblicare data/, cache, modelli o audio.

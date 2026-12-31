@@ -103,7 +103,7 @@ class ChatService:
         self.owner=owner; self.sara=sara; self.gate=gate; self.stream=stream
         self.web=web; self.time_tool=time_tool; self.model=model; self.games=GamesTool()
         self.token=secrets.token_urlsafe(32)
-        self.active={}; self.active_lock=threading.Lock()
+        self.active={}; self.audio_cancel={}; self.active_lock=threading.Lock()
         self.closing=False
 
     def list_sessions(self):
@@ -141,6 +141,12 @@ class ChatService:
             if event: event.set()
             return event is not None
 
+    def stop_audio(self,rid):
+        with self.active_lock:
+            event=self.audio_cancel.get(rid)
+            if event: event.set()
+            return event is not None
+
     def stop_all(self):
         with self.active_lock:
             self.closing=True
@@ -171,11 +177,14 @@ class ChatService:
         q,profile,voice,temporary,reasoning,rid,sid,ram=params
         start=time.perf_counter(); first=None; answer=""; info={}; route="qwen"
         sources=None; state="error"; session=None; saved=False; audio_state="muted"
-        cancel=threading.Event()
+        cancel=threading.Event(); audio_cancel=threading.Event()
+        class AudioCancel:
+            def is_set(self): return cancel.is_set() or audio_cancel.is_set()
         with self.active_lock:
             if self.closing: raise Cancelled()
             if rid in self.active: raise ValueError("ID richiesta già attivo")
             self.active[rid]=cancel
+            self.audio_cancel[rid]=audio_cancel
         control=self.sara.control
         def send(kind,**kwargs):
             if cancel.is_set(): raise Cancelled()
@@ -192,10 +201,15 @@ class ChatService:
             if control:
                 control.memory_status({"mode":session.mode,"status":"ready","active":bool(sid)})
                 control.begin(q,"text",voice)
-            games_request=self.games.intent(q)
-            web_query=None if games_request is not None else self.web.intent(q,temporary)
+            is_tts=q.lower().startswith("/tts ") and bool(q[5:].strip())
+            games_request=None if is_tts else self.games.intent(q)
+            web_query=None if is_tts or games_request is not None else self.web.intent(q,temporary)
             result=None
-            if games_request is not None: route="games"
+            if is_tts:
+                from types import SimpleNamespace
+                result=SimpleNamespace(answer=q[5:].strip())
+                route="tts"
+            elif games_request is not None: route="games"
             elif web_query is None:
                 result=self.time_tool.route(q)
                 if result is not None: route="time"
@@ -253,9 +267,15 @@ class ChatService:
                 if control: control.set_phase("speaking")
                 send("status",text="Preparazione audio…")
                 try:
-                    self.audio(answer,voice,cancel,send)
-                    audio_state="unknown" # browser playback not confirmed by server
-                except (Cancelled,BrokenPipeError,ConnectionResetError): raise
+                    speech_text=getattr(result,"speech",None) or answer
+                    self.audio(speech_text,voice,AudioCancel(),send)
+                    audio_state="interrupted" if audio_cancel.is_set() else "unknown" # browser playback not confirmed by server
+                except Cancelled:
+                    if audio_cancel.is_set() and not cancel.is_set():
+                        audio_state="interrupted"
+                        send("warning",text="Audio interrotto; risposta conservata.")
+                    else: raise
+                except (BrokenPipeError,ConnectionResetError): raise
                 except Exception:
                     audio_state="error"
                     send("warning",text="Audio non disponibile; il testo è stato conservato.")
@@ -284,7 +304,9 @@ class ChatService:
                 if control:
                     control.finish(time.perf_counter()-start,"ok" if state=="complete" else "error")
                     self.owner.publish()
-                with self.active_lock: self.active.pop(rid,None)
+                with self.active_lock:
+                    self.active.pop(rid,None)
+                    self.audio_cancel.pop(rid,None)
 
     def audio(self,text,voice,cancel,send):
         # Serialize with terminal; reuse its resident Kokoro process. Stream WAV
@@ -296,7 +318,10 @@ class ChatService:
                 if cancel.is_set(): raise Cancelled()
                 path=Path(tmp)/f"{i:04d}.wav"
                 if voice=="sara":
-                    try: self.sara.generate(chunk.strip(),str(path),cancel=cancel)
+                    try:
+                        generated=self.sara.generate(chunk.strip(),str(path),cancel=cancel)
+                        if generated and generated.get("unavailable_languages"):
+                            send("warning",text="Lingua Kokoro non disponibile: "+", ".join(generated["unavailable_languages"]))
                     except Exception:
                         self.sara.close()
                         if cancel.is_set(): raise Cancelled()
@@ -306,6 +331,7 @@ class ChatService:
                     subprocess.run(["say","-v","Alice","-r","175","-o",str(aiff),"--",chunk.strip()],check=True,timeout=45,capture_output=True)
                     subprocess.run(["afconvert","-f","WAVE","-d","LEI16",str(aiff),str(path)],check=True,timeout=15,capture_output=True)
                     aiff.unlink(missing_ok=True)
+                if cancel.is_set(): raise Cancelled()
                 if path.stat().st_size>8_000_000: raise ValueError("Blocco audio troppo grande")
                 send("audio",data=base64.b64encode(path.read_bytes()).decode("ascii"))
                 path.unlink(missing_ok=True)
@@ -389,8 +415,8 @@ class ChatServer:
                 except (ValueError,TypeError,TimeoutError):
                     self.send_data(400,{"error":"Richiesta non valida"});return
                 path=urlsplit(self.path).path
-                if path=="/api/stop":
-                    try: stopped=app.service.stop(sid_value(obj.get("request_id")))
+                if path in ("/api/stop","/api/stop-audio"):
+                    try: stopped=(app.service.stop_audio if path=="/api/stop-audio" else app.service.stop)(sid_value(obj.get("request_id")))
                     except (ValueError,TypeError): self.send_data(400,{"error":"ID richiesta non valido"});return
                     self.send_data(200,{"stopped":stopped});return
                 if path not in ("/api/send","/api/rename"):
