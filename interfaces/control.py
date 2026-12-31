@@ -1,4 +1,4 @@
-"""Yuki Control Center: local-only telemetry, no third-party dependencies."""
+"""Yukikoe Control Center: local-only telemetry, no third-party dependencies."""
 import argparse
 import collections
 import copy
@@ -43,6 +43,50 @@ def valid_count(v):
 def short(text, limit=1200):
     return str(text or "")[:limit]
 
+# Live telemetry is intentionally separate from conversation history and exports.
+# Only known numeric fields and fixed enums are copied; no free-form strings or IDs.
+METRIC_NUMBERS = (
+    "transcription_s", "first_text_s", "llm_s", "first_audio_s", "tts_s",
+    "audio_s", "total_s", "characters", "tokens", "prompt_tokens", "total_tokens",
+    "prompt_estimate", "tokens_estimate", "tokens_per_s", "tokens_estimate_per_s",
+    "chars_per_s", "chunks", "parts_generated", "parts_queued", "parts",
+    "first_chunk_s", "games_s", "calc_s", "web_s", "web_sources_count",
+)
+ROUTES = ("qwen", "calculator", "tts", "time", "web", "games")
+RESULTS = ("running", "ok", "error", "cancelled")
+
+def metric_number(value):
+    return value is None or (type(value) in (int, float) and 0 <= value <= 10**16 and math.isfinite(value))
+
+def live_metrics(record):
+    if record is None:
+        return None
+    result = {key: record.get(key) if metric_number(record.get(key)) else None
+              for key in METRIC_NUMBERS}
+    result.update(
+        route=record.get("route") if record.get("route") in ROUTES else None,
+        result=record.get("result") if record.get("result") in RESULTS else "error",
+        temporary=bool(record.get("temporary")),
+        web_inference=record.get("web_inference") is True,
+        speech=record.get("speech") is True,
+    )
+    return result
+
+def is_inference(record):
+    return bool(record and (record.get("route") == "qwen" or record.get("web_inference")))
+
+def count_tokens(totals, record):
+    if not is_inference(record) or record.get("llm_s") is None:
+        return
+    reported=estimated=0
+    for direction,key,estimate in (("input","prompt_tokens","prompt_estimate"),("output","tokens","tokens_estimate")):
+        if record[key] is not None:
+            totals["reported_"+direction]+=record[key];reported+=1
+        elif record[estimate] is not None:
+            totals["estimated_"+direction]+=record[estimate];estimated+=1
+    totals["reported_requests"]+=int(reported==2)
+    totals["estimated_requests"]+=int(estimated>0)
+
 class ControlState:
     def __init__(self, integrated=True):
         self.lock = threading.RLock()
@@ -68,6 +112,11 @@ class ControlState:
         self.counts = {"requests": 0, "qwen": 0, "calculator": 0, "tts": 0, "time": 0, "web": 0, "games": 0, "errors": 0}
         self.web = {"provider":None,"auto":False,"time_online":False}
         self.token_totals={"reported_input":0,"reported_output":0,"estimated_input":0,"estimated_output":0,"reported_requests":0,"estimated_requests":0}
+        # No per-request temporary history: at most the last numeric result and
+        # last inference result, plus aggregates (all process-local).
+        self.last_metrics = None
+        self.last_model_metrics = None
+        self.temporary_token_totals = dict.fromkeys(self.token_totals, 0)
         self.log("Sistema", "Sessione vocale avviata" if integrated else "Monitor indipendente avviato")
 
     def speech_settings(self):
@@ -81,13 +130,17 @@ class ControlState:
     def memory_status(self, info):
         with self.lock:
             self.memory = dict(info)
-            if info.get("mode") == "temporary":
-                self.current = None
-                self.llm_clock = None
+            # Session.publish() also runs during a turn. In temporary mode it
+            # must not erase the active numerical measurement on each publish.
+            # Fail closed if a mode change occurs unexpectedly during a turn.
+            if info.get("mode") == "temporary" and self.current and not self.current.get("temporary"):
+                self.current["temporary"] = True
+                self.current["prompt"] = self.current["answer"] = ""
+                self.current["capture"] = False
 
     def log(self, component, message, level="info"):
         with self.lock:
-            if self.memory.get("mode") == "temporary" and component in ("Yuki","Qwen","Audio"):
+            if (self.memory.get("mode") == "temporary" or (self.current and self.current.get("temporary"))) and component in ("Yuki","Qwen","Audio"):
                 return
             self.events.appendleft({"at": stamp(), "component": component, "message": short(message, 220), "level": level})
 
@@ -129,6 +182,7 @@ class ControlState:
     def clear_history(self):
         with self.lock:
             self.recent.clear()
+            self.last_metrics = self.last_model_metrics = None
             if self.current:
                 self.current["prompt"] = self.current["answer"] = ""
                 self.current["capture"] = False
@@ -137,11 +191,13 @@ class ControlState:
         with self.lock:
             self.active_voice = voice
             self.phase = "routing"
-            if self.memory.get("mode") == "temporary":
-                self.current = None
-                return
-            self.current = {"at": stamp(), "source": source, "route": None, "voice": voice,
-                            "prompt": short(prompt) if self.privacy else "", "answer": "", "capture": self.privacy,
+            temporary = self.memory.get("mode") == "temporary"
+            capture = self.privacy and not temporary
+            self.llm_clock = None
+            self.current = {"at": stamp() if not temporary else None,
+                            "source": source if not temporary else None, "route": None, "voice": voice,
+                            "temporary": temporary,
+                            "prompt": short(prompt) if capture else "", "answer": "", "capture": capture,
                             "transcription_s": transcription_s if source == "voice" else None,
                             "first_text_s": None, "llm_s": None, "first_audio_s": None, "tts_s": None,
                             "audio_s": None, "total_s": None, "characters": 0, "tokens": None,
@@ -153,6 +209,13 @@ class ControlState:
     def update(self, **fields):
         with self.lock:
             if self.current is not None:
+                # The only callers of update() report timings or numeric
+                # counters; constrain private turns even if a future caller
+                # accidentally supplies a transcript or arbitrary object.
+                if self.current.get("temporary"):
+                    fields = {k:v for k,v in fields.items()
+                              if (k in METRIC_NUMBERS and metric_number(v))
+                              or (k == "speech" and type(v) is bool)}
                 self.current.update(fields)
 
     def web_status(self, provider, auto, time_online):
@@ -188,7 +251,7 @@ class ControlState:
                         if elapsed>0:
                             self.current["chars_per_s"]=self.current["characters"]/elapsed
                             self.current["tokens_estimate_per_s"]=self.current["tokens_estimate"]/elapsed
-                if self.current["capture"]:
+                if self.current["capture"] and not self.current.get("temporary"):
                     self.current["answer"] = short(self.current["answer"] + content)
 
     def usage(self, usage, elapsed=None):
@@ -227,24 +290,22 @@ class ControlState:
             if self.current:
                 c = self.current
                 c.update(total_s=elapsed, result=result, speech=False)
-                self.counts["requests"] += 1
-                if c["route"] in self.counts:
-                    self.counts[c["route"]] += 1
-                if result == "error":
-                    self.counts["errors"] += 1
-                if c["route"] in ("qwen","web") and c["llm_s"] is not None:
-                    t=self.token_totals
-                    reported=0
-                    estimated=0
-                    for direction,key,estimate in (("input","prompt_tokens","prompt_estimate"),("output","tokens","tokens_estimate")):
-                        if c[key] is not None:
-                            t["reported_"+direction]+=c[key];reported+=1
-                        elif c[estimate] is not None:
-                            t["estimated_"+direction]+=c[estimate];estimated+=1
-                    t["reported_requests"]+=int(reported==2)
-                    t["estimated_requests"]+=int(estimated>0)
-                self.recent.appendleft(c)
+                measured = live_metrics(c)
+                self.last_metrics = measured
+                if is_inference(c) and (c["llm_s"] is not None or c["characters"] > 0):
+                    self.last_model_metrics = measured
+                if c.get("temporary"):
+                    count_tokens(self.temporary_token_totals, c)
+                else:
+                    self.counts["requests"] += 1
+                    if c["route"] in self.counts:
+                        self.counts[c["route"]] += 1
+                    if result == "error":
+                        self.counts["errors"] += 1
+                    count_tokens(self.token_totals, c)
+                    self.recent.appendleft(c)
                 self.current = None
+            self.llm_clock = None
             self.active_voice = None
             self.phase = "idle"
 
@@ -252,7 +313,11 @@ class ControlState:
         with self.lock:
             return copy.deepcopy({"version": VERSION, "integrated": self.integrated, "phase": self.phase,
                 "started": self.started, "now": stamp(), "voice": self.voice, "active_voice": self.active_voice,
-                "sara": self.sara, "speech_config":self.speech_config, "speech_test_available": self.speech_test is not None, "history_enabled": self.privacy, "memory": self.memory, "current": self.current,
+                "sara": self.sara, "speech_config":self.speech_config, "speech_test_available": self.speech_test is not None, "history_enabled": self.privacy, "memory": self.memory,
+                "current": self.current if self.current and not self.current.get("temporary") else None,
+                "telemetry": {"active": live_metrics(self.current), "last": self.last_metrics,
+                              "model": self.last_model_metrics,
+                              "token_totals": {k:v+self.temporary_token_totals[k] for k,v in self.token_totals.items()}},
                 "recent": list(self.recent), "events": list(self.events), "samples": list(self.samples),
                 "hardware": self.hardware, "api": self.api, "counts": self.counts, "token_totals":self.token_totals,
                 "machine": {"os": platform.system(), "release": platform.mac_ver()[0] or platform.release(),
@@ -606,7 +671,7 @@ class Monitor:
         self.thread.join(timeout=2)
 
 def main():
-    parser=argparse.ArgumentParser(description=f"Yuki Control Center {VERSION} (monitor indipendente)")
+    parser=argparse.ArgumentParser(description=f"Yukikoe Control Center {VERSION} (monitor indipendente)")
     parser.add_argument("--port",type=int,default=PORT)
     add_lan_arguments(parser)
     args=parser.parse_args()
@@ -619,7 +684,7 @@ def main():
         print(f"Impossibile avviare: {e}. Nessun server LAN avviato.")
         return 1
     monitor.start()
-    print("Yuki Control Center (solo monitor hardware/API):",monitor.url)
+    print("Yukikoe Control Center (solo monitor hardware/API):",monitor.url)
     if lan:lan.announce(monitor.url)
     else:print("Apri l'indirizzo in Safari.")
     print("Ctrl+C per uscire.")

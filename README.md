@@ -1,26 +1,32 @@
-# Yuki Personal Assistant
+# Yukikoe Personal Assistant
 
 **A local-first personal AI assistant for macOS.** Voice, chat, persistent memory,
 deterministic tools and system monitoring — with a replaceable inference backend.
 
-**Status:** experimental, in active development · stable tested release: **0.7.1**.
+**Status:** experimental, in active development · version **0.7.2**.
+
+Formerly published as Yuki Assistant. Yukikoe is the project name; Yuki remains
+the assistant's conversational name and the internal technical prefix. Existing
+`yuki_*.py` commands, `YUKI_*` environment variables, API identifiers, credentials
+and database paths remain compatible.
 The current interface and command language are primarily Italian.
 
 ## Overview
 
-Yuki connects a local language model with tools that can answer from real data
+Yukikoe connects a local language model with tools that can answer from real data
 rather than guessing. The inference server, assistant, interfaces and personal
 data are kept separate so that the model can be replaced without migrating the
 user's memory or collection.
 
-- **Yuki Chat:** streaming text, optional speech, three response profiles,
+- **Yukikoe Chat:** streaming text, optional speech, three response profiles,
   configurable reasoning, archived and temporary conversations.
 - **Voice console:** offline speech recognition with TinyASR; Kokoro speech
   synthesis for Italian, English and Japanese; interruptible responses.
 - **Memory:** SQLite plus original text transcripts, personal facts and decisions.
 - **Tools:** calculator, time zones, read-only SQLite game catalogue, optional web search.
 - **Control Center:** system and inference telemetry, settings, module status,
-  roadmap and command reference.
+  roadmap and command reference. Live token rates and timings also work in
+  temporary conversations, without capturing their text or adding history.
 - **LAN access:** optional HTTPS on a selected private IPv4 interface. Local
   access is the default.
 
@@ -83,17 +89,23 @@ See the included Italian documentation for importing your own data.
 python -m unittest discover -s tests -v
 ```
 
-The 0.7.1 release has 80 automated tests and was manually tested on Apple Silicon
-macOS. Automated tests use simulated inference/audio; they do not benchmark real
-models or certify security. See the [CI workflow](.github/workflows/tests.yml)
+Automated regression tests use simulated inference/audio; they do not benchmark
+real models or certify security. Physical audio and macOS sensor checks require
+a separate local test. See the [CI workflow](.github/workflows/tests.yml)
 for the automated regression run.
 
 ## Privacy and security
 
-Yuki is intended for a trusted single-user machine and trusted private LAN,
+Yukikoe is intended for a trusted single-user machine and trusted private LAN,
 **not Internet-facing deployment**. Local access is unauthenticated by design.
 LAN chat and Control Center have different authentication policies. Do not
 forward ports or expose the inference API.
+
+Temporary conversations provide numeric telemetry in process memory only.
+The monitor keeps the active and latest numeric results, the last measured
+inference and aggregate token counts until restart, not a temporary request
+log. Temporary request metrics are excluded from the diagnostic export.
+The normal temporary context and optional read-only memory access are unchanged.
 
 Personal archives, games, audio, inventories, credentials and model files stay
 outside version control. Optional web search and online geocoding send queries

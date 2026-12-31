@@ -1,4 +1,4 @@
-# Roadmap
+# Yukikoe roadmap
 
 The project evolves around reliability and local ownership of personal data.
 Milestones are proposals, not delivery dates.
@@ -13,6 +13,7 @@ Milestones are proposals, not delivery dates.
 - [x] Read-only conversational games catalogue
 - [x] Calculator and time-zone tools
 - [x] Control Center, in-app wiki, runtime telemetry
+- [x] Yukikoe public identity and temporary-session numeric telemetry (0.7.2)
 - [x] Optional LAN HTTPS and local-only default
 - [x] Regression tests, migrations and backup/recovery scripts
 
@@ -24,7 +25,7 @@ Milestones are proposals, not delivery dates.
   failure handling; distinguish online evidence from model knowledge.
 - [ ] **Memory UI:** browse, search, correct and remove saved facts, decisions
   and sessions; safe exports and imports.
-- [ ] Add public screenshots captured with synthetic sessions and telemetry.
+- [x] Updated public screenshots for the Yukikoe identity.
 - [ ] **Public installation:** clean bootstrap without a private inventory;
   reproducible dependency pins and instructions for compatible backends.
 - [ ] Improve speech language routing, pronunciations and interruption handling.

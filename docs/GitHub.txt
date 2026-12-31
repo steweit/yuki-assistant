@@ -1,4 +1,4 @@
-PRIMA PUBBLICAZIONE GITHUB — soltanto dopo il collaudo
+YUKIKOE — PRIMA PUBBLICAZIONE GITHUB (guida storica 0.6.5)
 Questa release non crea un account né pubblica dati. Cominciare con un
 repository privato e vuoto; niente .git dalla vecchia installazione.
 Apri il Terminale nella cartella dei nuovi sorgenti, e controlla pwd.
@@ -24,6 +24,7 @@ Prima di ogni push: git status e git diff --cached. Non usare git add -f.
 è stato pubblicato va revocato, non basta cancellarlo dall'ultimo commit.
 Backup dati separato, non nel repository in qualsiasi forma.
 Nuovi sorgenti: aggiornare allowlist .gitignore e SOURCE_FILES.txt.
-Nessuna licenza pubblica è ancora stata scelta; repository privato suggerito.
+Il progetto usa ora la licenza MIT. Conservare cronologia e tag esistenti
+quando si rinomina il repository; non inizializzare un nuovo Git.
 
 NOTA PUBBLICAZIONE: per la preparazione pubblica successiva alla 0.7.1, vedere LICENSE, SECURITY.md e scripts/audit_public.py. Le istruzioni sopra descrivono soltanto la prima creazione del repository privato.

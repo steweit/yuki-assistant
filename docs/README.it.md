@@ -1,9 +1,13 @@
-# Yuki Personal Assistant — 0.7.1
+# Yukikoe Personal Assistant — 0.7.2
 
 Assistente personale locale per macOS: voce, chat, strumenti deterministici,
 memoria SQLite e TXT, monitoraggio, gestione separata dei dati privati.
 Motore di inferenza esterno (Bionic, API compatibile OpenAI); nessuna
 dipendenza da un modello specifico nel formato dati.
+
+Yukikoe è il nome pubblico del progetto; Yuki resta il nome dell'assistente
+e il prefisso tecnico. Comandi `yuki_*.py`, variabili `YUKI_*`, identificatori
+API, credenziali, archivi e percorsi non cambiano.
 
 ## Avvio
 
@@ -14,8 +18,9 @@ python yuki_voice.py --lan
 ```
 
 - Terminale: input vocale o testuale.
-- Control Center: porta 8765, monitor e wiki.
-- Chat: porta 8766, profili, reasoning, sessioni temporanee e archiviate.
+- Yukikoe Control Center: porta 8765, monitor e wiki; token/s, tempi e
+  conteggi numerici anche in temporanea. Nessuna cronologia temporanea.
+- Yukikoe Chat: porta 8766, profili, reasoning, sessioni temporanee e archiviate.
 - Catalogo giochi: `python yuki_games.py --help` (CLI); in Chat e voce: `/giochi aiuto`, `/giochi statistiche`, `Ce l'ho Final Fantasy X?`. Risposte dirette SQLite, senza LLM.
 
 Leggere il Leggimi incluso prima di migrare o installare.
@@ -44,8 +49,19 @@ working directory. Non pubblicare data/, venv, log, password, certificati,
 inventari, modelli o backup. Il codice originale del progetto è distribuito con licenza MIT. Le dipendenze
 e i modelli mantengono le proprie licenze. Vedi ../SECURITY.md.
 
+## Telemetria e privacy
+
+In temporanea si mostrano richiesta numerica corrente/ultima, ultima inferenza
+e totali aggregati in RAM, senza salvare testo, ricordi o cronologia temporanea.
+Le metriche delle richieste temporanee non entrano nell'esportazione diagnostica.
+I token dichiarati dall'API sono distinti dalle stime (≈); il monitor si azzera
+al riavvio. Non cambia la policy della memoria né l'eventuale lettura dei
+ricordi confermati dalla Chat.
+
 ## Collaudo
 `python -m unittest discover -s tests -v`
+
+La 0.7.2 introduce il marchio Yukikoe e la telemetria temporanea. Vedi Leggimi 0.7.2.txt.
 
 La 0.7.1 aggiunge Kokoro multilingue con modello condiviso, interruzione vocale e riepiloghi; preparazione: vedere Leggimi 0.7.1.txt.
 

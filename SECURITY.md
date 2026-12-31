@@ -1,4 +1,4 @@
-# Security policy
+# Yukikoe security policy
 
 ## Deployment scope
 
@@ -16,6 +16,13 @@ No guarantee of encryption at rest: SQLite, TXT, backups and local logs can
 contain private information. Use operating-system account permissions, disk
 encryption and carefully controlled backups. Temporary chats avoid the
 normal transcript archive but do not constitute an anonymity guarantee.
+The temporary conversation context is held in RAM; Chat can read existing
+confirmed memories without saving new ones. The Control Center exposes numeric
+telemetry (active/latest measurement, last inference and aggregate token
+counts) in RAM, but no temporary transcript or request history. Temporary
+request metrics are excluded from the diagnostic export. Current hardware
+samples are still visible. These controls do not erase terminal scrollback,
+browser content, operating-system caches or independent inference-server logs.
 
 Web search and geocoding are optional network services. Sending personal
 information to them or configuring a remote inference URL changes the privacy

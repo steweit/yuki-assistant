@@ -43,6 +43,7 @@ class TestChat(unittest.TestCase):
         return self.post("/api/send",data,stream=True)
     def test_temporary(self):
         db=self.owner.db
+        self.owner.control.enable_history(True)
         self.owner.call(db.remember,"fact","ComputerTest","RAM","16 GB",confirmed=True)
         before=self.owner.call(db.rows,"SELECT * FROM sessions")
         ev=self.send("Che ComputerTest ho?",profile="deep",reasoning=True,voice="sara")
@@ -53,7 +54,18 @@ class TestChat(unittest.TestCase):
         self.assertEqual(self.owner.call(db.rows,"SELECT * FROM turns"),[])
         self.assertEqual(list(db.root.rglob("*.txt")),[])
         self.assertTrue(any(x["type"]=="audio" for x in ev))
-        self.assertEqual(self.owner.control.counts["requests"],0)
+        d=self.owner.control.snapshot()
+        self.assertEqual(d["counts"]["requests"],0)
+        self.assertEqual(d["recent"],[])
+        self.assertNotIn("Che ComputerTest ho?",json.dumps(d))
+        self.assertNotIn("Risposta di prova.",json.dumps(d))
+        self.assertIsNone(d["current"])
+        self.assertTrue(d["telemetry"]["last"]["temporary"])
+        self.assertEqual(d["telemetry"]["last"]["tokens"],4)
+        self.assertEqual(d["telemetry"]["last"]["prompt_tokens"],15)
+        self.assertGreater(d["telemetry"]["last"]["tokens_per_s"],0)
+        self.assertEqual(d["token_totals"]["reported_output"],0)
+        self.assertEqual(d["telemetry"]["token_totals"]["reported_output"],4)
     def test_archive(self):
         ev=self.send("Una conversazione di prova",temporary=False)
         self.assertEqual(ev[-1]["type"],"done",ev)

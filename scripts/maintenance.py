@@ -30,7 +30,7 @@ def source_files(root):
     for name in names:
         rel=safe_path(name)
         allowed_dirs={"app","agents","interfaces","config","database","scripts","tests","docs"}
-        allowed_root={"VERSION","SOURCE_FILES.txt",".gitignore","README.md","LICENSE","ROADMAP.md","CHANGELOG.md","SECURITY.md","Leggimi 0.6.5.txt","Leggimi 0.7.0.txt","Leggimi 0.7.1.txt","yuki_voice.py","yuki_control.py","yuki_tools.py","yuki_games.py","yuki_migrate.py"}
+        allowed_root={"VERSION","SOURCE_FILES.txt",".gitignore","README.md","LICENSE","ROADMAP.md","CHANGELOG.md","SECURITY.md","Leggimi 0.6.5.txt","Leggimi 0.7.0.txt","Leggimi 0.7.1.txt","Leggimi 0.7.2.txt","yuki_voice.py","yuki_control.py","yuki_tools.py","yuki_games.py","yuki_migrate.py"}
         if name not in {".github/workflows/tests.yml", "docs/screenshots/chat.png", "docs/screenshots/controlcenter.png", "docs/screenshots/voce.png"} and ((len(rel.parts)==1 and name not in allowed_root) or (len(rel.parts)>1 and (rel.parts[0] not in allowed_dirs or "local" in rel.parts or rel.suffix not in {".py",".js",".html",".css",".sql",".sh",".txt",".md"} or SECRET_RE.search(rel.name)))):
             raise ValueError("Dati privati nel manifest sorgenti")
         p=root/rel
@@ -369,7 +369,7 @@ def verify_local(root=ROOT):
 
 def main():
     os.umask(0o077)
-    parser=argparse.ArgumentParser(description=f"Manutenzione Yuki {VERSION}")
+    parser=argparse.ArgumentParser(description=f"Manutenzione Yukikoe {VERSION}")
     sub=parser.add_subparsers(dest="action",required=True)
     p=sub.add_parser("inventory"); p.add_argument("--out",type=Path,default=INVENTORY)
     p=sub.add_parser("backup"); p.add_argument("--out",type=Path,default=ROOT.parent/("Yuki_backup_"+dt.datetime.now().strftime("%Y%m%d_%H%M%S")+".zip")); p.add_argument("--inventory",type=Path,default=None); p.add_argument("--include-data",action="store_true"); p.add_argument("--data-only",action="store_true")
