@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yuki Chat</title><link rel="stylesheet" href="/chat.css"><script defer src="/chat.js"></script>
+</head>
+<body>
+<div class="layout">
+<aside id="sidebar" class="sidebar">
+  <div class="brand"><div class="brand-mark">✳</div><div><strong>YUKI</strong><small>PERSONAL ASSISTANT</small></div></div>
+  <button id="new" class="new primary"><span class="plus">+</span> Nuova conversazione</button>
+  <div class="side-label">CONVERSAZIONI</div>
+  <input id="filter" type="search" placeholder="Cerca nelle sessioni" aria-label="Cerca sessioni">
+  <div id="history" class="history"></div>
+  <div class="side-footer"><span class="dot"></span><span>Archivio locale</span><span class="version">0.6.5</span></div>
+</aside>
+<main>
+<header>
+  <div class="header-left"><button id="menu" class="icon-btn mobile" aria-label="Menu">☰</button><div class="breadcrumb"><span>Yuki Chat</span><strong id="chat-title">Nuova conversazione</strong></div></div>
+  <div class="top-right"><span class="status" id="status"><i></i> Connessione…</span><button id="rename" class="subtle" disabled>Rinomina</button></div>
+</header>
+<section class="settings" aria-label="Impostazioni conversazione">
+  <div class="model"><span class="symbol">✳</span><div><small>MODELLO LOCALE</small><strong id="model">Qwen / Bionic</strong></div></div>
+  <div class="setting"><label for="profile">Profilo risposta</label><select id="profile"><option value="rapid">Rapida</option><option value="balanced" selected>Bilanciata</option><option value="deep">Approfondita</option></select></div>
+  <div class="setting"><label for="voice">Voce</label><select id="voice"><option value="sara" selected>Sara · Kokoro</option><option value="alice">Alice · macOS</option><option value="silenziosa">Silenziosa</option></select></div>
+  <label class="toggle"><input id="reasoning" type="checkbox"><span class="switch"></span><span>Reasoning<small>Disattivato</small></span></label>
+  <label class="toggle private"><input id="temporary" type="checkbox" checked><span class="switch"></span><span>Temporanea<small>Non archiviare</small></span></label>
+</section>
+<div id="thread" class="thread" role="log" aria-live="polite">
+  <div id="welcome" class="welcome"><div class="hero-icon">✳</div><div class="eyebrow">ASSISTENTE PERSONALE</div><h1>Come posso aiutarti?</h1><p>Scrivi una domanda, chiedi un calcolo, oppure esplora una nuova idea.</p>
+   <div class="suggestions"><button data-prompt="Che ore sono a Tokyo?"><span>◷</span><strong>Che ore sono a Tokyo?</strong><small>Ora locale</small></button><button data-prompt="Mi descrivi cinque quartieri di Tokyo?"><span>✦</span><strong>Scopri Tokyo</strong><small>Conversazione</small></button><button data-prompt="Quanto fa 85 meno 25 più 32 per 17?"><span>∑</span><strong>Fai un calcolo</strong><small>Calcolatrice</small></button></div>
+  </div>
+</div>
+<div class="bottom">
+  <div id="metrics" class="metrics" hidden></div>
+  <div id="audio-panel" class="audio-panel" hidden><span>Audio della risposta</span><button id="play" class="subtle">Riproduci</button><button id="pause" class="subtle">Pausa</button><span id="audio-status"></span></div>
+  <div class="mode-note" id="mode-note"><span class="privacy-mark">◈</span> Temporanea · messaggi solo in memoria, non in SQLite né TXT.</div>
+  <form id="composer" class="composer"><textarea id="message" rows="2" placeholder="Scrivi un messaggio a Yuki…" maxlength="12000" aria-label="Messaggio"></textarea><div class="composer-bottom"><span>Invio per inviare · Maiusc+Invio per andare a capo</span><button id="stop" type="button" class="subtle" hidden>■ Interrompi</button><button type="submit" id="send" class="primary send">Invia <span>↑</span></button></div></form>
+  <div class="footnote">Yuki può commettere errori. Le informazioni importanti vanno verificate.</div>
+</div>
+</main></div>
+<dialog id="rename-dialog"><form id="rename-form"><h2>Rinomina conversazione</h2><input id="rename-input" maxlength="100" required><div class="dialog-actions"><button type="button" id="cancel-rename" class="subtle">Annulla</button><button class="primary">Salva</button></div></form></dialog>
+</body></html>

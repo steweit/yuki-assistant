@@ -1,0 +1,30 @@
+ARCHITETTURA 0.6.5
+Il terminale avvia un solo processo principale, un worker per SQLite,
+un worker Kokoro persistente, un monitor e Chat. Il gate serializza
+le richieste da voce e browser. Non avviare due versioni sullo stesso archivio.
+I moduli agenti non possono eseguire istruzioni arbitrarie del LLM.
+Un'interfaccia nuova (app, client remoto futuro) dovrà passare dagli stessi
+strumenti e policy, non interrogare direttamente una copia del database.
+
+CONFIG: config/settings.py contiene default, sovrascrivibili da
+YUKI_API_BASE, YUKI_MODEL e YUKI_KOKORO_PYTHON. Impostare solo endpoint
+fidati, poiché domande e ricordi pertinenti sono inviati a quel server.
+TAVILY_API_KEY e YUKI_SEARXNG_URL restano variabili ambiente locali.
+Non inserire segreti nel sorgente, né nella riga di comando da condividere.
+
+DATI: data/memory/ conserva la precedente struttura interna db/originali.
+data/games/ conserva lo schema 1 e i file originali del catalogo. Non
+mescolare i due archivi. Ogni nuova area (finanze, documenti, studio)
+avrà un proprio schema/db e policy accesso. Foto esterne al DB, con
+metadati/percorso relativo/digest. Non cambiare schema senza migrazione.
+data/legacy/ contiene copie opzionali di note/, import/, docs/ precedenti.
+La memoria conserva una preferenza privata user_label per compatibilità
+con il formato TXT esistente. Le nuove installazioni usano Utente.
+
+RELEASE: 0.6.5 struttura modulare senza riscrittura del motore.
+0.7.0 integrazione giochi (routing, disambiguazione, risultati basati su DB).
+Obsidian, dati finanziari, documenti, web avanzato e Gmail rimangono futuri.
+Non numerare i file .py per release: usare Git e VERSION. I file schema
+hanno invece versione propria, svincolata dalla versione dell'applicazione.
+SOURCE_FILES.txt e .gitignore devono essere aggiornati se si aggiungono
+nuovi sorgenti. Non includere fixture personali o log di test.

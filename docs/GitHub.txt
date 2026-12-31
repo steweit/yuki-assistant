@@ -1,0 +1,27 @@
+PRIMA PUBBLICAZIONE GITHUB — soltanto dopo il collaudo
+Questa release non crea un account né pubblica dati. Cominciare con un
+repository privato e vuoto; niente .git dalla vecchia installazione.
+Apri il Terminale nella cartella dei nuovi sorgenti, e controlla pwd.
+    git --version
+    git init -b main
+    git status --short --untracked-files=all
+    git add .
+    git diff --cached --stat
+    git ls-files
+Confronta l'elenco con SOURCE_FILES.txt: devono esserci soltanto codice,
+test sintetici e documentazione. data/, .venv/, certificati e backup non
+devono comparire. Se vedi dati privati, NON eseguire commit o push.
+    git commit -m "Initial modular Yuki 0.6.5"
+Se Git richiede nome ed email, usa un'identità GitHub scelta da te.
+Per evitare esposizione email, valuta l'indirizzo no-reply di GitHub.
+Creare sul sito GitHub un repository privato senza README iniziale.
+Sostituire URL_REPOSITORY con il vero URL che GitHub fornisce.
+    git remote add origin URL_REPOSITORY
+    git push -u origin main
+Non usare una password o token nella URL. Seguire autenticazione GitHub.
+Prima di ogni push: git status e git diff --cached. Non usare git add -f.
+.gitignore non protegge retroattivamente file già tracciati; se un segreto
+è stato pubblicato va revocato, non basta cancellarlo dall'ultimo commit.
+Backup dati separato, non nel repository in qualsiasi forma.
+Nuovi sorgenti: aggiornare allowlist .gitignore e SOURCE_FILES.txt.
+Nessuna licenza pubblica è ancora stata scelta; repository privato suggerito.

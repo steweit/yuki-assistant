@@ -1,0 +1,29 @@
+RIPRISTINO SU MAC PULITO
+1. Ripristinare codice in nuova cartella, e data/ da backup dati verificato.
+2. Conservare inventario privato (data/inventory) esternamente al repository.
+3. Installare Homebrew, Python della versione ESATTA dell'inventario,
+   espeak-ng e facoltativamente macmon. Configurare il path Python con
+   YUKI_BASE_PYTHON se diverso dal default /opt/homebrew/bin/python3.12.
+4. bash scripts/install_macos.sh --check; risolvere eventuali errori;
+   bash scripts/install_macos.sh --install. Non tocca venv preesistenti
+   compatibili, rifiuta quelle incompatibili.
+5. Installare Bionic e importare il modello GGUF già usato; verificare
+   quantizzazione, contesto, reasoning, API localhost:1235. Non compresi.
+6. Verificare TinyASR e modelli/cache Kokoro; dare permesso microfono
+   al Terminale e verificare la voce Alice/macOS. Ripristinare le cache
+   da backup autorizzato o riscaricarle. Non sono nel pacchetto.
+7. source .venv/bin/activate; python yuki_tools.py verify.
+   python yuki_games.py verify se c'è il DB giochi.
+8. Avviare python yuki_voice.py senza LAN. Provare input e output.
+   Poi --lan; verificare fingerprint del certificato pubblico sul Mac,
+   installarlo nel trust store del client PC secondo istruzioni della
+   release LAN 0.6.2.1, e configurare password Chat. Se si conserva il
+   certificato/chiave già esistente, proteggerlo separatamente; non
+   trasferire la chiave privata al PC. Mai ignorare errori TLS.
+9. Ripristinare chiavi API/URL servizi manualmente, in ambiente privato.
+   Verificare /time, /web, /calc, memoria, profili, modalità temporanea.
+10. Conservare un backup dati verificato e separato dal codice Git.
+
+Il ripristino automatico delle applicazioni macOS, dei modelli, permessi
+di sistema, password e cache non è implementato. Conservare guide e
+inventari delle vecchie release fino al collaudo completo.

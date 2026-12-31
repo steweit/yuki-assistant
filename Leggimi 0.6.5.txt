@@ -1,0 +1,165 @@
+YUKI 0.6.5 — RIORGANIZZAZIONE DEL PROGETTO
+31 dicembre 2026
+
+IMPORTANTE: questo è un pacchetto di soli sorgenti.
+Non contiene i tuoi giochi, il CSV, foto, sessioni, memoria, credenziali,
+certificati, inventari privati, log, modelli o ambienti Python.
+NON estrarlo sopra la vecchia cartella Yuki: questa è una migrazione una tantum.
+
+1. PASSAGGIO DALLA 0.6.4
+Chiudi Yuki con q, aspetta che termini e chiudi DB Browser for SQLite.
+Conserva la cartella vecchia (con .venv e data) e il pacchetto di preparazione
+giochi 0.7.0. Fai il consueto backup della vecchia installazione, se possibile.
+Estrai questo ZIP in una NUOVA cartella, ad esempio ~/Yuki-next; se scaricata
+da RustDesk in Download, puoi lasciarla lì. Il nome della directory è a scelta.
+
+Nel Terminale, individua la vecchia cartella e quella nuova (in Finder puoi
+trascinare una cartella nel Terminale per ottenerne il percorso).
+Negli esempi sotto si presume:
+    vecchia Yuki = ~/Yuki
+    nuova Yuki = ~/Yuki-next
+    archivio giochi = ~/Yuki_Giochi_0.7.0_preparazione/data/games
+Sostituisci SOLO questi percorsi con quelli reali, mantenendo le virgolette.
+
+    OLD="$HOME/Yuki"
+    NEW="$HOME/Yuki-next"
+    GAMES="$HOME/Yuki_Giochi_0.7.0_preparazione/data/games"
+    cd "$NEW"
+    source "$OLD/.venv/bin/activate"
+
+Prima NON avviare Yuki: l'avvio inizializza una memoria nuova.
+Esegui l'anteprima (non installa i dati nel nuovo progetto):
+    python yuki_migrate.py --legacy "$OLD" --games "$GAMES" --dry-run
+
+Controlla che risultino sessioni, turni, ricordi e giochi nella quantità
+attesa. Se manca un percorso, correggilo: non modificare i DB.
+Se i giochi erano già in "$OLD/data/games", ometti --games "$GAMES".
+Se non hai ancora importato i giochi, puoi omettere --games e importarli
+in seguito; il riepilogo games sarà null. Questo NON elimina nessun file.
+Solo se non hai mai creato la memoria 0.6.3, aggiungi --allow-empty-memory.
+
+Quando l'anteprima è corretta:
+    python yuki_migrate.py --legacy "$OLD" --games "$GAMES" --apply
+
+Usa gli stessi parametri dell'anteprima, cambiando solo --dry-run in --apply.
+Il comando copia SQLite con la sua API di backup, copia TXT e originali giochi
+e ne controlla integrità e checksum. Conserva l'etichetta utente presente
+nei vecchi TXT come preferenza privata, non nel codice.
+I file extra note/, import/, docs/ originali vengono copiati in data/legacy/.
+L'inventario rilevato viene copiato in data/inventory/; --inventory permette
+di specificare un altro inventario.
+Gli altri file, versioni vecchie, eventuali WAV, script personali, export o
+cartelle non riconosciute RESTANO nella cartella originale.
+Il comando non sovrascrive data/ già esistente. Se fallisce, non avviare Yuki
+nella nuova cartella: verifica l'errore. Se ci sono copie TXT in conflitto,
+risolvi sulla vecchia release con /ripara o recupera il backup verificato.
+Non cancellare la vecchia cartella dopo la migrazione.
+
+2. AVVIO CON LA VENV ESISTENTE (NESSUNA REINSTALLAZIONE)
+    cd "$NEW"
+    source "$OLD/.venv/bin/activate"
+    python yuki_voice.py --lan
+
+Il comando stabile è ora yuki_voice.py. Per il tuo script di avvio:
+    #!/bin/bash
+    cd "$HOME/Yuki-next" || exit 1
+    source "$HOME/Yuki/.venv/bin/activate" || exit 1
+    exec python yuki_voice.py --lan
+
+Puoi modificare UNA SOLA VOLTA lo script che già usi sostituendo i percorsi
+effettivi. Non spostare/copiare .venv: i percorsi interni sono assoluti.
+Quando avrai ricreato la nuova .venv, aggiornerai la riga source una volta.
+In alternativa usa bash scripts/launch_macos.sh --lan dopo aver attivato
+il vecchio ambiente; lo script sceglie la .venv nuova se presente.
+
+Le porte rimangono identiche:
+  Control Center: 8765, password casuale di sessione
+  Yuki Chat:      8766, password fissa già configurata
+  API Bionic:     1235 (locale; non aprire questa porta su Internet)
+Il certificato e l'autenticazione Chat già esistenti in home sono riutilizzati:
+  ~/.yuki_lan_0621/ e ~/.yuki_chat/auth.json
+Su Mac, loopback Chat senza login; LAN solo HTTPS, rete IPv4 privata
+rilevata e limitabile con --client. Non inoltrare porte sul router.
+Se usavi ricerca automatica: --lan --web-auto --time-online.
+Il browser Chat è lo stesso; la UI mostra 0.6.5. Wiki/Roadmap aggiornate.
+La modalità temporanea e le policy di memoria sono invariate.
+
+3. VERIFICA POST-MIGRAZIONE
+    python yuki_tools.py verify
+    python yuki_games.py verify
+    python yuki_games.py stats
+    python yuki_games.py search "titolo" --mode partial
+Questi ultimi comandi richiedono un archivio giochi già importato.
+Prova anche una sessione precedente in Chat e un ricordo nel Terminale.
+Controlla una domanda temporanea, /calc 15 per 35, /time Tokyo, la voce Sara.
+Nel DB Browser apri (preferibilmente sola lettura):
+  data/memory/db/yuki_core.db
+  data/games/yuki_games.db
+SQLite è già integrato in Python, nessuna nuova dipendenza runtime per i DB.
+Per il DB giochi, i CSV in sources/ sono parte del backup e non vanno cancellati.
+Media personali: data/games/media/ (foto future, non dentro SQLite).
+
+Non è ancora implementata la ricerca giochi attraverso la conversazione
+vocale o web: questa è la release infrastrutturale, la 0.7.0 sarà quella
+di integrazione. Nessun aggiornamento automatico del genere. Il codice
+giochi è lo stesso schema già predisposto e i dati rimangono locali.
+
+4. BACKUP
+Chiudi Yuki, DB Browser e tutti i programmi che scrivono sui dati.
+    python yuki_tools.py backup
+    python yuki_tools.py backup --data-only
+    python yuki_tools.py backup --include-data
+Il primo comando include SOLO i sorgenti della lista SOURCE_FILES.txt;
+il secondo SOLO data/ (memoria, giochi, originali, inventario, note);
+il terzo entrambi. Specifica --out /percorso/file.zip per il nome.
+Non riusare lo stesso nome: il backup rifiuta la sovrascrittura.
+Il backup dati è NON cifrato: proteggilo e non caricarlo su GitHub.
+Sono esclusi segreti con nomi riconoscibili, audio temporaneo e sidecar
+SQLite; i DB vengono copiati con la funzione backup di SQLite.
+I file personali aggiunti a data/ vanno controllati; non usare un backup
+dati come pacchetto sorgenti. I backup non sono copie delle credenziali,
+dei modelli, della .venv, né di tutta la home.
+
+    python yuki_tools.py verify PERCORSO_ZIP
+    python yuki_tools.py restore PERCORSO_ZIP ~/Yuki-ripristino-test
+Ripristina in una cartella NUOVA, verifica checksum e database.
+Un backup data-only va ripristinato in una directory temporanea e poi
+si copia data/ dentro un progetto sorgenti NUOVO, a Yuki chiusa.
+Non unire o sovrascrivere due archivi. Non usare il comando restore della
+vecchia versione per questi backup.
+
+5. REINSTALLAZIONE SU MAC NUOVO
+Ripristina codice e dati, poi leggi docs/Ripristino.txt.
+L'inventario è privato e non è incluso nel repository. Catturalo con:
+    python yuki_tools.py inventory --out data/inventory-new
+Se non esiste data/inventory e vuoi usare il default:
+    python yuki_tools.py inventory
+L'inventario rileva l'interprete Python realmente in uso. Verifica
+entrambi gli ambienti, le versioni Python e i pin prima dell'installazione.
+    bash scripts/install_macos.sh --check
+    bash scripts/install_macos.sh --install
+Per inventario alternativo:
+    YUKI_INVENTORY="$PWD/data/inventory-new" bash scripts/install_macos.sh --check
+Installer prudente: crea solo ambienti mancanti, non modifica venv esistenti
+(in caso di versioni incompatibili si ferma). Su Mac pulito serve installare
+prerequisiti e configurare Bionic/GGUF, TinyASR e Kokoro, permessi e certificati.
+Non è ancora un installer completamente automatico del sistema operativo.
+
+6. GITHUB
+Il progetto non è ancora pubblicato: raccomandato repository PRIVATO
+all'inizio. Leggi docs/GitHub.txt. Non importare la vecchia directory.
+.gitignore funziona come allowlist; solo i percorsi esplicitamente autorizzati
+sono visibili a Git. SOURCE_FILES.txt governa il backup di codice.
+Non usare git add -f su file ignorati; in futuro aggiungere i nuovi sorgenti
+a entrambe le liste dopo controllo. VERSION è l'unico riferimento Python
+alla release; le etichette statiche delle UI sono aggiornate con la release.
+I futuri aggiornamenti conterranno solo sorgenti e migrazioni esplicite,
+mai l'intero database o il CSV originale.
+
+7. COLLAUDO
+Test: python -m unittest discover -s tests -v
+Gli archivi dei test sono sintetici e temporanei. Inferenza e audio simulati
+nei test; HTTPS e HTTP controllati localmente, SQLite e TXT reali.
+Il Mac reale, Bionic, macmon, microfono, Kokoro e browser LAN richiedono
+ancora una prova sul tuo hardware. Non eliminare la vecchia release
+finché non hai verificato tutte le funzioni che usi.

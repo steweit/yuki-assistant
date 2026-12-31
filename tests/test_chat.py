@@ -1,0 +1,94 @@
+"""Integration tests with real SQLite/TXT and HTTP, simulated engine/audio only."""
+import ipaddress,base64,json,tempfile,threading,unittest,socket,urllib.request,urllib.error,uuid
+from pathlib import Path
+from types import SimpleNamespace
+from interfaces.chat import ChatServer,allowed,hash_password,valid_auth
+from interfaces.control import ControlState
+from app.session import Session
+from agents.time_tool import TimeTool
+from agents.web_search import WebSearchTool
+
+class TestChat(unittest.TestCase):
+    def setUp(self):
+        self.temp=tempfile.TemporaryDirectory()
+        self.owner=Session(Path(self.temp.name)/"data",ControlState())
+        audio=self.owner.db.root/"audio-temp";audio.mkdir()
+        def fake_audio(text,path,cancel=None):
+            assert isinstance(path,str)
+            Path(path).write_bytes(b"RIFFfakeWAVE")
+        self.sara=SimpleNamespace(control=self.owner.control,audio_root=audio,generate=fake_audio,close=lambda:None)
+        self.seen=[]
+        def engine(q,**kw):
+            self.seen.append((q,kw["profile"],kw["reasoning"],kw["session"].context(q)))
+            kw["info"]["usage"]={"prompt_tokens":15,"completion_tokens":4,"total_tokens":19}
+            yield "Risposta ";yield "di prova."
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1",0));port=sock.getsockname()[1]
+        self.base=f"http://127.0.0.1:{port}";self.gate=threading.Lock()
+        self.server=ChatServer(self.owner,self.sara,self.gate,engine,WebSearchTool(),TimeTool(),port=port)
+        self.server.start()
+        self.token=self.get("/api/bootstrap")["token"]
+    def tearDown(self):
+        self.server.close();self.owner.close();self.temp.cleanup()
+    def get(self,path):
+        with urllib.request.urlopen(self.base+path) as r:return json.load(r)
+    def post(self,path,obj,token=True,stream=False):
+        h={"Content-Type":"application/json","Origin":self.base}
+        if token:h["X-Yuki-Token"]=self.token
+        req=urllib.request.Request(self.base+path,data=json.dumps(obj).encode(),headers=h)
+        with urllib.request.urlopen(req) as r:
+            return [json.loads(l) for l in r] if stream else json.load(r)
+    def send(self,q,**kw):
+        data={"message":q,"temporary":True,"profile":"balanced","reasoning":False,"voice":"silenziosa","request_id":str(uuid.uuid4()),**kw}
+        return self.post("/api/send",data,stream=True)
+    def test_temporary(self):
+        db=self.owner.db
+        self.owner.call(db.remember,"fact","ComputerTest","RAM","16 GB",confirmed=True)
+        before=self.owner.call(db.rows,"SELECT * FROM sessions")
+        ev=self.send("Che ComputerTest ho?",profile="deep",reasoning=True,voice="sara")
+        self.assertEqual(ev[-1]["type"],"done",ev)
+        self.assertEqual(self.seen[-1][1:3],("deep",True))
+        self.assertEqual(self.seen[-1][3][1][0]["value"],"16 GB")
+        self.assertEqual(self.owner.call(db.rows,"SELECT * FROM sessions"),before)
+        self.assertEqual(self.owner.call(db.rows,"SELECT * FROM turns"),[])
+        self.assertEqual(list(db.root.rglob("*.txt")),[])
+        self.assertTrue(any(x["type"]=="audio" for x in ev))
+        self.assertEqual(self.owner.control.counts["requests"],0)
+    def test_archive(self):
+        ev=self.send("Una conversazione di prova",temporary=False)
+        self.assertEqual(ev[-1]["type"],"done",ev)
+        sid=ev[0]["id"]
+        self.assertEqual(self.get("/api/sessions")[0]["title"],"Una conversazione di prova")
+        self.assertEqual(self.get("/api/history?id="+sid)["messages"][1]["body"],"Risposta di prova.")
+        self.assertTrue(list(self.owner.db.root.rglob("*.txt")))
+        self.post("/api/rename",{"session":sid,"title":"Titolo nuovo"})
+        self.assertEqual(self.get("/api/sessions")[0]["title"],"Titolo nuovo")
+        ev=self.send("Secondo messaggio",temporary=False,session=sid)
+        self.assertEqual(ev[-1]["type"],"done",ev)
+        self.assertEqual(len(self.get("/api/history?id="+sid)["messages"]),4)
+        self.assertEqual(self.seen[-1][3][0][-1]["content"],"Risposta di prova.")
+    def test_routes_security(self):
+        ev=self.send("/time Tokyo")
+        self.assertEqual(ev[0]["route"],"time")
+        self.assertEqual(ev[-1]["type"],"done",ev)
+        ev=self.send("15 per 35")
+        self.assertEqual(ev[0]["route"],"calculator")
+        self.assertIn("525",str(ev))
+        with self.assertRaises(urllib.error.HTTPError) as e:
+            self.post("/api/rename",{},token=False)
+        self.assertEqual(e.exception.code,403)
+        with self.gate:
+            with self.assertRaises(urllib.error.HTTPError) as e:
+                self.send("test")
+            self.assertEqual(e.exception.code,409)
+        self.assertEqual(allowed("192.168.1.100",None),"deny")
+        lan=SimpleNamespace(host="192.168.1.112",network=ipaddress.IPv4Network("192.168.1.0/24"),permits=lambda ip:True)
+        self.assertEqual(allowed("192.168.1.112",lan),"local")
+        self.assertEqual(allowed("192.168.1.100",lan),"lan")
+        self.assertEqual(allowed("192.168.2.100",lan),"deny")
+        self.assertEqual(allowed("8.8.8.8",lan),"deny")
+        salt=b"1234567890123456";cred={"user":"yuki","salt":salt.hex(),"hash":hash_password("testpass",salt)}
+        self.assertTrue(valid_auth("Basic "+base64.b64encode(b"yuki:testpass").decode(),cred))
+        self.assertFalse(valid_auth("Basic "+base64.b64encode(b"yuki:wrong").decode(),cred))
+
+if __name__=="__main__":unittest.main()
