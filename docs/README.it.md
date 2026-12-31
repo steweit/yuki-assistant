@@ -51,3 +51,15 @@ La 0.7.1 aggiunge Kokoro multilingue con modello condiviso, interruzione vocale 
 
 La versione 0.7.0 aggiunge il catalogo conversazionale alla struttura modulare 0.6.5; nessuna modifica
 dello schema SQLite giochi o memoria. Vedi docs/Architettura.txt.
+
+
+## Screenshot
+
+### Control Center
+![Yuki Control Center](screenshots/controlcenter.png)
+
+### Yuki Chat
+![Yuki Chat](screenshots/chat.png)
+
+### Impostazioni vocali multilingua
+![Impostazioni vocali](screenshots/voce.png)

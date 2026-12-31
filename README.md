@@ -115,3 +115,15 @@ The project's original source code is available under the [MIT License](LICENSE)
 External engines, models, voices and dependencies retain their own licenses.
 No personal databases, pretrained model weights or third-party recordings are
 distributed with this project.
+
+
+## Screenshots
+
+### Control Center
+![Yuki Control Center](docs/screenshots/controlcenter.png)
+
+### Yuki Chat
+![Yuki Chat](docs/screenshots/chat.png)
+
+### Multilingual voice settings
+![Voice settings](docs/screenshots/voce.png)
