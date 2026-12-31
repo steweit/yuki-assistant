@@ -29,7 +29,7 @@
 </section>
 <div id="focus-bar" class="focus-bar" hidden>Risultato nell’archivio <button id="latest" class="subtle">Torna agli ultimi messaggi</button></div>
 <div id="thread" class="thread" role="log" aria-live="polite">
-  <div id="welcome" class="welcome"><div class="hero-icon">✳</div><div class="eyebrow">ASSISTENTE PERSONALE</div><h1>Come posso aiutarti?</h1><p>Scrivi una domanda, chiedi un calcolo, oppure esplora una nuova idea.</p>
+  <div id="welcome" class="welcome"><div class="hero-icon">✳</div><div class="eyebrow">ASSISTENTE PERSONALE</div><h1>Come posso aiutarti?</h1><p>Scrivi una domanda, allega un’immagine o un documento, oppure esplora una nuova idea.</p>
    <div class="suggestions"><button data-prompt="Che ore sono a Tokyo?"><span>◷</span><strong>Che ore sono a Tokyo?</strong><small>Ora locale</small></button><button data-prompt="Mi descrivi cinque quartieri di Tokyo?"><span>✦</span><strong>Scopri Tokyo</strong><small>Conversazione</small></button><button data-prompt="Quanto fa 85 meno 25 più 32 per 17?"><span>∑</span><strong>Fai un calcolo</strong><small>Calcolatrice</small></button></div>
   </div>
 </div>
@@ -37,7 +37,11 @@
   <div id="metrics" class="metrics" hidden></div>
   <div id="audio-panel" class="audio-panel" hidden><span>Audio della risposta</span><button id="play" class="subtle">Riproduci</button><button id="pause" class="subtle">Pausa</button><button id="stop-audio" class="subtle">■ Stop audio</button><span id="audio-status"></span></div>
   <div class="mode-note" id="mode-note"><span class="privacy-mark">◈</span> Temporanea · messaggi solo in memoria, non in SQLite né TXT.</div>
-  <form id="composer" class="composer"><textarea id="message" rows="2" placeholder="Scrivi un messaggio a Yuki…" maxlength="12000" aria-label="Messaggio"></textarea><div class="composer-bottom"><span>Invio per inviare · Maiusc+Invio per andare a capo</span><button id="stop" type="button" class="subtle" hidden>■ Interrompi</button><button type="submit" id="send" class="primary send">Invia <span>↑</span></button></div></form>
+  <form id="composer" class="composer">
+    <input id="attachment-input" type="file" accept=".png,.jpg,.jpeg,.webp,.pdf,.docx,.xlsx,.csv,.txt,.text,.md,.markdown,.json" hidden>
+    <div id="attachment-preview" class="attachment-preview" hidden></div>
+    <p id="attachment-error" class="attachment-error" role="alert" hidden></p>
+    <textarea id="message" rows="2" placeholder="Scrivi un messaggio a Yuki…" maxlength="12000" aria-label="Messaggio"></textarea><div class="composer-bottom"><button id="attach" type="button" class="subtle attach-button" aria-label="Allega immagine o documento" title="Una immagine (4 MiB) o un documento (10 MiB)">＋ Allega</button><span>Invio per inviare · Maiusc+Invio per andare a capo</span><button id="stop" type="button" class="subtle" hidden>■ Interrompi</button><button type="submit" id="send" class="primary send">Invia <span>↑</span></button></div></form>
   <div class="footnote">Yuki può commettere errori. Le informazioni importanti vanno verificate.</div>
 </div>
 </main></div>

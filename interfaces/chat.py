@@ -311,7 +311,14 @@ class ChatService:
             if not temporary and session.sid is None:
                 session.sid=self.owner.call(self.owner.db.new,q[:70])
             session.begin(q,"text",route,self.model if route in ("web","qwen") else None,attachments=images)
-            send("session",id=session.sid,route=route)
+            event={"id":session.sid,"route":route}
+            if images and session.sid:
+                db=self.owner.db
+                def attachment_metadata():
+                    message=db.one("SELECT id FROM messages WHERE turn=? AND seq=1",session.turn)
+                    return db.image_metadata(message["id"])
+                event["attachments"]=self.owner.call(attachment_metadata)
+            send("session",**event)
             document=next((a for a in images if isinstance(a,DocumentAttachment)),None)
             if images: send("status",text="Analisi documento locale…" if document else "Analisi immagine locale…")
             if document and not document.text.strip():
@@ -474,7 +481,7 @@ class ChatServer:
                 self.send_header("X-Content-Type-Options","nosniff")
                 self.send_header("Referrer-Policy","no-referrer")
                 self.send_header("X-Frame-Options","DENY")
-                self.send_header("Content-Security-Policy","default-src 'self'; script-src 'self'; style-src 'self'; media-src 'self' blob:; img-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+                self.send_header("Content-Security-Policy","default-src 'self'; script-src 'self'; style-src 'self'; media-src 'self' blob:; img-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
             def send_data(self,status,body,content="application/json; charset=utf-8",auth=False,download=False):
                 if not isinstance(body,bytes):body=json.dumps(body,ensure_ascii=False).encode()
                 self.send_response(status);self.headers_safe()
