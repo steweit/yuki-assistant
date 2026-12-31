@@ -24,6 +24,7 @@ from pathlib import Path
 
 from app.paths import ROOT as PROJECT_ROOT, VERSION, GAMES
 from config.settings import MODEL, MODELS_URL
+from app.speech import DEFAULTS, settings as validate_speech_settings
 ROOT=PROJECT_ROOT/"interfaces/web/control"
 PORT = 8765
 ASSETS = {"/": ("index.html", "text/html; charset=utf-8"),
@@ -54,6 +55,8 @@ class ControlState:
         self.voice = "sara"
         self.active_voice = None
         self.sara = False
+        self.speech_config = copy.deepcopy(DEFAULTS)
+        self.speech_test = None
         self.privacy = False  # no prompt/answer collection until deliberately enabled
         self.current = None
         self.memory = {"mode":"unavailable","status":"unavailable"}
@@ -66,6 +69,14 @@ class ControlState:
         self.web = {"provider":None,"auto":False,"time_online":False}
         self.token_totals={"reported_input":0,"reported_output":0,"estimated_input":0,"estimated_output":0,"reported_requests":0,"estimated_requests":0}
         self.log("Sistema", "Sessione vocale avviata" if integrated else "Monitor indipendente avviato")
+
+    def speech_settings(self):
+        with self.lock: return copy.deepcopy(self.speech_config)
+
+    def choose_speech(self,value):
+        if not self.integrated: raise ValueError("Voce non disponibile")
+        checked=validate_speech_settings(value)
+        with self.lock: self.speech_config=checked
 
     def memory_status(self, info):
         with self.lock:
@@ -241,7 +252,7 @@ class ControlState:
         with self.lock:
             return copy.deepcopy({"version": VERSION, "integrated": self.integrated, "phase": self.phase,
                 "started": self.started, "now": stamp(), "voice": self.voice, "active_voice": self.active_voice,
-                "sara": self.sara, "history_enabled": self.privacy, "memory": self.memory, "current": self.current,
+                "sara": self.sara, "speech_config":self.speech_config, "speech_test_available": self.speech_test is not None, "history_enabled": self.privacy, "memory": self.memory, "current": self.current,
                 "recent": list(self.recent), "events": list(self.events), "samples": list(self.samples),
                 "hardware": self.hardware, "api": self.api, "counts": self.counts, "token_totals":self.token_totals,
                 "machine": {"os": platform.system(), "release": platform.mac_ver()[0] or platform.release(),
@@ -521,7 +532,7 @@ class Monitor:
                 self.send_header("Cross-Origin-Resource-Policy","same-origin")
                 if extra:
                     for key,value in extra.items(): self.send_header(key,value)
-                self.send_header("Content-Security-Policy","default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+                self.send_header("Content-Security-Policy","default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
                 self.end_headers()
                 try:
                     self.wfile.write(raw)
@@ -561,6 +572,13 @@ class Monitor:
                     action=data.get("action")
                     if action=="voice":
                         state.choose_voice(data.get("value"))
+                    elif action=="speech_config":
+                        state.choose_speech(data.get("value"))
+                    elif action=="speech_test":
+                        if not state.integrated or not state.speech_test: raise ValueError()
+                        try: wav=state.speech_test(data.get("value"))
+                        except Exception: return self._json(409,{"error":"Prova non disponibile: Yuki occupata o voce non preparata."})
+                        return self._send(200,wav,"audio/wav")
                     elif action=="history":
                         state.enable_history(data.get("value"))
                     elif action=="clear":

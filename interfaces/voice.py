@@ -23,6 +23,7 @@ from agents.web_search import WebSearchTool
 
 from config.settings import API_URL, MODEL, KOKORO_PYTHON
 from app.paths import ROOT, VERSION
+from app.speech import DEFAULTS
 SAMPLE_RATE = 16000
 
 REQUEST_USAGE = True
@@ -230,7 +231,7 @@ class SaraWorker:
             self.process = subprocess.Popen(
                 [str(KOKORO_PYTHON), "-u", str(KOKORO_SCRIPT)],
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                text=True, encoding="utf-8", bufsize=1
+                text=True, encoding="utf-8", bufsize=1, start_new_session=True
             )
             self.responses = queue.Queue()
             threading.Thread(target=self._read_responses,
@@ -249,7 +250,8 @@ class SaraWorker:
 
     def generate(self, text, output, cancel=None):
         self.start(cancel=cancel)
-        self.process.stdin.write(json.dumps({"text": text, "output": output},
+        opts=self.control.speech_settings() if self.control else DEFAULTS
+        self.process.stdin.write(json.dumps({"text": text, "output": output,"speech":opts},
                                             ensure_ascii=False) + "\n")
         self.process.stdin.flush()
         result = self._receive(cancel=cancel)
@@ -370,7 +372,6 @@ class VoicePipeline:
         return False
 
     def _synthesize(self):
-        alice = False
         try:
             while not self.cancel.is_set():
                 try:
@@ -382,22 +383,19 @@ class VoicePipeline:
                 self.count += 1
                 if self.sara.control:self.sara.control.update(parts_generated=self.count)
                 path = str(Path(self.temp.name) / f"{self.count:04}.wav")
-                if not alice:
-                    try:
-                        result = self.sara.generate(text, path, cancel=self.cancel)
-                        self.synthesis_s += result["generation_s"]
-                        self.audio_s += result["audio_s"]
-                        if self.sara.control:self.sara.control.update(tts_s=self.synthesis_s,audio_s=self.audio_s)
-                        if not self._put_audio(("sara", path)):
-                            break
-                        continue
-                    except Exception as exc:
-                        self.sara.close()
-                        if self.cancel.is_set():
-                            break
-                        self.errors.append(f"Sara non disponibile: {exc}. Uso Alice per le parti rimanenti.")
-                        alice = True
-                if not self._put_audio(("alice", text)):
+                try:
+                    result = self.sara.generate(text, path, cancel=self.cancel)
+                    self.synthesis_s += result["generation_s"]
+                    self.audio_s += result["audio_s"]
+                    if result.get("unavailable_languages"):
+                        self.errors.append("Voci non disponibili: "+", ".join(result["unavailable_languages"])+". Esegui la preparazione multilingue.")
+                    if self.sara.control:self.sara.control.update(tts_s=self.synthesis_s,audio_s=self.audio_s)
+                    if not self._put_audio(("sara", path)):
+                        break
+                except Exception as exc:
+                    self.sara.close()
+                    if self.cancel.is_set(): break
+                    self.errors.append(f"Kokoro non disponibile: {exc}. Testo conservato; nessun ripiego automatico su Alice.")
                     break
         except Exception as exc:
             self.errors.append(f"Errore sintesi: {exc}")
@@ -412,7 +410,7 @@ class VoicePipeline:
 
     def _external(self, command):
         self._mark_first()
-        process = subprocess.Popen(command)
+        process = subprocess.Popen(command,start_new_session=True)
         try:
             while process.poll() is None:
                 if self.cancel.wait(0.05):
@@ -530,7 +528,7 @@ def speak_alice(text):
         subprocess.run(["say", "-v", "Alice", "-r", "175", "--", text], check=True)
 
 
-def answer_stream(text, voice, sara, started, use_model=True, direct=False, session=None, question=None, web_sources=None, direct_state="complete"):
+def answer_stream(text, voice, sara, started, use_model=True, direct=False, session=None, question=None, web_sources=None, direct_state="complete", speech_text=None):
     # Muted and Alice modes do not allocate a Sara pipeline.
     pipeline = VoicePipeline(sara, started) if voice == "sara" else None
     splitter = SentenceBuffer()
@@ -559,7 +557,7 @@ def answer_stream(text, voice, sara, started, use_model=True, direct=False, sess
                 if session: session.draft("".join(pieces))
                 if use_model:
                     print(delta, end="", flush=True)
-                if pipeline:
+                if pipeline and speech_text is None:
                     for part in splitter.feed(delta):
                         pipeline.submit(part)
         finally:
@@ -588,7 +586,7 @@ def answer_stream(text, voice, sara, started, use_model=True, direct=False, sess
             state = "truncated" if info.get("finish_reason") in ("length","content_filter") else ("complete" if use_model else direct_state)
             session.complete(question if question is not None else text, archived_answer, state, info)
         if pipeline:
-            for part in splitter.feed("", final=True):
+            for part in splitter.feed(speech_text or "", final=True):
                 pipeline.submit(part)
             pipeline.finish()
             pipeline.report(first_text)
@@ -601,7 +599,7 @@ def answer_stream(text, voice, sara, started, use_model=True, direct=False, sess
         elif voice == "alice":
             if sara.control:
                 sara.control.audio_started(time.perf_counter()-started)
-            speak_alice(answer)
+            speak_alice(speech_text if speech_text is not None else answer)
             if sara.control:
                 sara.control.update(speech=False)
         if use_model:
@@ -639,11 +637,27 @@ def run_session(sara, session, web=None, time_tool=None, gate=None, chat=None):
     if sara.audio_root.is_symlink(): raise ValueError("Directory audio simbolica")
     sara.audio_root.mkdir(mode=0o700,exist_ok=True)
     sara.audio_root.chmod(0o700)
+    def test_speech(lang):
+        samples={"it":"Ciao, sono Yuki. Questa è una prova della voce italiana.",
+                 "en":"Hello, this is a test of the English voice.",
+                 "ja":"こんにちは。日本語の音声を確認しています。"}
+        if lang not in samples: raise ValueError("Lingua non valida")
+        if not gate.acquire(blocking=False): raise RuntimeError("Yuki è già occupata.")
+        try:
+            with tempfile.TemporaryDirectory(prefix="speech-",dir=sara.audio_root) as tmp:
+                path=Path(tmp)/"0001.wav"
+                result=sara.generate(f"[{lang}]{samples[lang]}[/{lang}]",str(path))
+                if result.get("unavailable_languages"): raise RuntimeError("Voce non disponibile.")
+                if path.stat().st_size>8_000_000: raise RuntimeError("Audio troppo grande.")
+                return path.read_bytes()
+        finally: gate.release()
+    control.speech_test=test_speech
     voice = "sara"
     calculator = Calculator()
     games = GamesTool()
     print(f"YUKI VOICE {VERSION} — streaming / calcolatrice Python / Control Center")
     print("Invio: parla | Scrivi una domanda | /sara | /alice | /mute | q: esci")
+    print("Ctrl+C durante una risposta: interrompe e torna al prompt; q: esci.")
     print("/tts testo: test vocale | /calc espressione: calcolatrice (anche automatica)")
     print("/giochi aiuto: catalogo locale | /giochi statistiche")
     print("/time città: ora esatta | /web domanda: ricerca Internet esplicita")
@@ -729,7 +743,7 @@ def run_session(sara, session, web=None, time_tool=None, gate=None, chat=None):
                 control.update(games_s=elapsed)
                 print(f"[Videogiochi] {found.detail} — {elapsed:.3f} s (Qwen non utilizzato)", flush=True)
                 request_result = "ok" if found.ok else "error"
-                answer_stream(found.answer, voice, sara, start, use_model=False, direct=True, session=session, question=text, direct_state="complete" if found.ok else "error")
+                answer_stream(found.answer, voice, sara, start, use_model=False, direct=True, session=session, question=text, direct_state="complete" if found.ok else "error", speech_text=found.speech)
             else:
                 calc_start = time.perf_counter()
                 result = None if web.intent(text, session.mode=="temporary") is not None or text.lower().startswith("/time") else calculator.route(text)
@@ -773,9 +787,14 @@ def run_session(sara, session, web=None, time_tool=None, gate=None, chat=None):
             elapsed = time.perf_counter()-start
             print(f"Tempo totale: {elapsed:.3f} s")
             control.finish(elapsed, request_result)
-        except (KeyboardInterrupt, EOFError):
+        except KeyboardInterrupt:
             if start is not None:
                 control.finish(time.perf_counter()-start, "cancelled")
+                print("\nRisposta interrotta. Yuki rimane attivo.")
+                continue
+            break
+        except EOFError:
+            if start is not None: control.finish(time.perf_counter()-start, "cancelled")
             break
         except Exception as error:
             if session.turn:

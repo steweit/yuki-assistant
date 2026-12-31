@@ -70,3 +70,6 @@
 !/agents/games_tool.py
 !/tests/test_games_tool.py
 !/Leggimi 0.7.0.txt
+!/app/speech.py
+!/tests/test_speech.py
+!/Leggimi 0.7.1.txt
