@@ -20,7 +20,7 @@
  <div class="nav-caption modules-caption">MODULI</div>
  <nav aria-label="Moduli">
   <button class="nav" data-tab="modules"><span class="nav-icon">◫</span>Tutti i moduli</button>
-  <button class="nav planned-nav" data-tab="mod-games"><span class="nav-icon">▦</span>Videogiochi</button>
+  <button class="nav" data-tab="mod-games"><span class="nav-icon">▦</span>Videogiochi</button>
   <button class="nav planned-nav" data-tab="mod-notes"><span class="nav-icon">◧</span>Note / Obsidian</button>
   <button class="nav planned-nav" data-tab="mod-finance"><span class="nav-icon">€</span>Finanze</button>
   <button class="nav planned-nav" data-tab="mod-food"><span class="nav-icon">◉</span>Alimentazione</button>
@@ -33,7 +33,7 @@
   <button class="nav" data-tab="roadmap"><span class="nav-icon">≡</span>Roadmap</button>
   <button class="nav" data-tab="wiki"><span class="nav-icon">▤</span>Wiki comandi</button>
  </nav></div>
- <div class="side-bottom"><div class="local-status"><span class="dot dot-green"></span><div><strong id="access-label">Ambiente locale</strong><small id="access-detail">Solo questo dispositivo</small></div></div><div class="version">Yuki <span>v0.6.5</span></div></div>
+ <div class="side-bottom"><div class="local-status"><span class="dot dot-green"></span><div><strong id="access-label">Ambiente locale</strong><small id="access-detail">Solo questo dispositivo</small></div></div><div class="version">Yuki <span>v0.7.0</span></div></div>
 </aside>
 <main>
 <header class="topbar"><div class="crumb"><span>Yuki</span><span class="slash">/</span><strong id="crumb">Panoramica</strong></div><div class="top-actions"><span id="connection" class="status-pill warn"><i></i> Connessione…</span><button id="pause" class="btn small" aria-pressed="false">Ⅱ <span>Pausa</span></button><button id="refresh" class="btn small icon-only" title="Aggiorna ora" aria-label="Aggiorna ora">↻</button></div></header>
@@ -76,7 +76,7 @@
 </section>
 <section class="screen hidden" id="activity">
  <div class="heading"><div><h1>Attività</h1><p>Richieste e diagnostica della sessione corrente.</p></div></div>
- <div class="metrics counts"><article class="card metric"><div class="label">Richieste concluse</div><div class="metric-value" id="count-requests">0</div></article><article class="card metric"><div class="label">Qwen</div><div class="metric-value" id="count-qwen">0</div></article><article class="card metric"><div class="label">Calcolatrice</div><div class="metric-value" id="count-calc">0</div></article><article class="card metric"><div class="label">Errori</div><div class="metric-value" id="count-errors">0</div></article></div>
+ <div class="metrics counts"><article class="card metric"><div class="label">Richieste concluse</div><div class="metric-value" id="count-requests">0</div></article><article class="card metric"><div class="label">Qwen</div><div class="metric-value" id="count-qwen">0</div></article><article class="card metric"><div class="label">Calcolatrice</div><div class="metric-value" id="count-calc">0</div></article><article class="card metric"><div class="label">Videogiochi</div><div class="metric-value" id="count-games">0</div></article><article class="card metric"><div class="label">Errori</div><div class="metric-value" id="count-errors">0</div></article></div>
  <article class="card"><div class="card-heading"><div><h3>Cronologia recente</h3><p>Ultime 12 richieste · dati temporanei in RAM</p></div><button class="btn" id="clear-history">Svuota cronologia</button></div><div id="history-list"></div></article>
  <article class="card spaced"><div class="card-heading"><div><h3>Registro eventi</h3><p>Ultimi 40 eventi, senza testi delle richieste</p></div></div><div id="events"></div></article>
 </section>
@@ -90,8 +90,8 @@
 </section>
 <section class="screen hidden" id="agents">
  <div class="heading"><div><h1>Agenti</h1><p>Strumenti operativi e pianificazione dei futuri agenti.</p></div><button class="btn" data-go="roadmap">Roadmap</button></div>
- <div class="card section-callout"><div class="module-icon">✳</div><div><h3>Orchestrazione non ancora attiva</h3><p>Yuki instrada le richieste a Qwen, calcolatrice, ora e ricerca Internet. Un runtime multiagente con attività, autorizzazioni e registro dedicato non è ancora implementato.</p></div></div>
- <div class="main-grid"><article class="card"><div class="card-heading"><div><h3>Attività corrente</h3><p>Stato reale della sessione vocale</p></div></div><div id="agent-current" class="conversation-empty">In attesa di telemetria…</div><div class="timings"><div><small>Qwen concluse</small><strong id="agent-qwen-count">—</strong></div><div><small>Calcoli conclusi</small><strong id="agent-calc-count">—</strong></div><div><small>Test vocali</small><strong id="agent-tts-count">—</strong></div><div><small>Ricerche Internet</small><strong id="agent-web-count">—</strong></div><div><small>Ora / fusi</small><strong id="agent-time-count">—</strong></div><div><small>Errori sessione</small><strong id="agent-errors">—</strong></div></div></article>
+ <div class="card section-callout"><div class="module-icon">✳</div><div><h3>Orchestrazione non ancora attiva</h3><p>Yuki instrada le richieste a Qwen, calcolatrice, ora, ricerca Internet e catalogo videogiochi. Un runtime multiagente con attività, autorizzazioni e registro dedicato non è ancora implementato.</p></div></div>
+ <div class="main-grid"><article class="card"><div class="card-heading"><div><h3>Attività corrente</h3><p>Stato reale della sessione vocale</p></div></div><div id="agent-current" class="conversation-empty">In attesa di telemetria…</div><div class="timings"><div><small>Qwen concluse</small><strong id="agent-qwen-count">—</strong></div><div><small>Calcoli conclusi</small><strong id="agent-calc-count">—</strong></div><div><small>Test vocali</small><strong id="agent-tts-count">—</strong></div><div><small>Ricerche Internet</small><strong id="agent-web-count">—</strong></div><div><small>Ora / fusi</small><strong id="agent-time-count">—</strong></div><div><small>Videogiochi</small><strong id="agent-games-count">—</strong></div><div><small>Errori sessione</small><strong id="agent-errors">—</strong></div></div></article>
  <article class="card"><div class="card-heading"><div><h3>Componenti operativi</h3><p>Strumenti esistenti, non agenti autonomi</p></div></div><div id="agent-tools" class="services"></div></article></div>
  <article class="card"><div class="card-heading"><div><h3>Registro agenti pianificati</h3><p>Proposte da implementare, senza stati o esecuzioni simulati.</p></div></div><div id="agent-catalog" class="guide-grid"></div></article>
 </section>
@@ -106,7 +106,7 @@
  </div>
  <div class="main-grid"><article class="card"><h3>Integrità delle copie</h3><dl class="facts"><dt>TXT in attesa</dt><dd id="mem-pending">—</dd><dt>Conflitti</dt><dd id="mem-conflicts">—</dd><dt>TXT rimossi volontariamente</dt><dd id="mem-removed">—</dd><dt>Ultimo backup verificato</dt><dd id="mem-backup">—</dd></dl><p class="note">Una copia in attesa non equivale a un doppio salvataggio completato. In caso di conflitto consulta il Terminale.</p></article>
  <article class="card"><h3>Controlli e privacy</h3><dl class="facts"><dt>Richieste nel monitor</dt><dd id="mem-count">—</dd><dt>Contenuti archivio nella LAN</dt><dd>Non esposti</dd><dt>Salvataggio audio</dt><dd>Solo WAV transitorio</dd></dl><p class="note">Gestisci sessioni e ricordi dal Terminale del Mac. La modalità temporanea non registra richieste nel monitor. Svuotare il monitor non cancella SQLite.</p><button class="btn" data-go="wiki">Comandi memoria</button></article></div>
- <article class="card"><h3>Posizione dei dati</h3><dl class="facts"><dt>SQLite</dt><dd>data/db/yuki_core.db</dd><dt>Copie originali</dt><dd>data/originali/anno/mese/</dd><dt>Esportazioni manuali</dt><dd>data/export/</dd></dl><p class="note">Dati locali in chiaro. Conserva backup protetti separati dal Mac. Nessuna importazione o sincronizzazione automatica.</p></article>
+ <article class="card"><h3>Posizione dei dati</h3><dl class="facts"><dt>SQLite</dt><dd>data/memory/db/yuki_core.db</dd><dt>Copie originali</dt><dd>data/memory/originali/anno/mese/</dd><dt>Esportazioni manuali</dt><dd>data/memory/export/</dd></dl><p class="note">Dati locali in chiaro. Conserva backup protetti separati dal Mac. Nessuna importazione o sincronizzazione automatica.</p></article>
 </section>
 <section class="screen hidden" id="modules">
  <div class="heading"><div><h1 id="module-title">Moduli</h1><p id="module-subtitle">Aree funzionali del progetto.</p></div><button id="module-back" class="btn hidden" data-go="modules">Tutti i moduli</button></div>
@@ -114,13 +114,13 @@
 </section>
 <section class="screen hidden" id="roadmap">
  <div class="heading"><div><h1>Roadmap</h1><p>Funzionalità realizzate, prossimi sviluppi e lacune emerse durante i test.</p></div></div>
- <div class="roadmap-banner card"><div><span class="eyebrow">VERSIONE ATTUALE</span><h2>0.6.5 · Struttura modulare</h2><p>Chat web, profili, reasoning, memoria persistente e ricerca con fonti. Le date future non sono ancora definite.</p></div><button class="btn" data-go="memory">Workspace Memoria</button></div>
+ <div class="roadmap-banner card"><div><span class="eyebrow">VERSIONE ATTUALE</span><h2>0.7.0 · Collezione videogiochi</h2><p>Chat web, profili, reasoning, memoria persistente e ricerca con fonti. Le date future non sono ancora definite.</p></div><button class="btn" data-go="memory">Workspace Memoria</button></div>
  <div class="guide-toolbar"><label for="roadmap-filter">Filtra per stato</label><select id="roadmap-filter"><option value="all">Tutti</option><option value="done">Realizzati</option><option value="current">Versione corrente</option><option value="planned">Pianificati</option></select><span id="roadmap-count" class="guide-count"></span></div>
  <div id="roadmap-list" class="roadmap-list"></div>
  <article class="card spaced"><div class="card-heading"><div><h3>Backlog strumenti e affidabilità</h3><p>Necessità emerse nell'utilizzo reale; ordine e scelta dei servizi da definire.</p></div></div><div id="backlog-list" class="guide-grid"></div></article>
 </section>
 <section class="screen hidden" id="wiki">
- <div class="heading"><div><h1>Wiki comandi</h1><p>Guida della versione 0.6.5. Comandi da copiare nel Terminale del Mac, non da eseguire nel browser.</p></div></div>
+ <div class="heading"><div><h1>Wiki comandi</h1><p>Guida della versione 0.7.0. Comandi da copiare nel Terminale del Mac, non da eseguire nel browser.</p></div></div>
  <div class="card wiki-start"><div><h3>Avvio rapido</h3><p>Apri il Terminale del Mac. Bionic deve essere disponibile per le domande a Qwen.</p></div><div id="wiki-quick"></div></div>
  <div class="guide-toolbar"><label for="wiki-search">Cerca comando o argomento</label><input id="wiki-search" type="search" placeholder="Es. mute, Sara, LAN, backup…" autocomplete="off"><span id="wiki-count" class="guide-count"></span></div>
  <div id="wiki-list" class="wiki-list"></div>

@@ -1,4 +1,4 @@
-ARCHITETTURA 0.6.5
+ARCHITETTURA 0.7.0
 Il terminale avvia un solo processo principale, un worker per SQLite,
 un worker Kokoro persistente, un monitor e Chat. Il gate serializza
 le richieste da voce e browser. Non avviare due versioni sullo stesso archivio.
@@ -22,7 +22,7 @@ La memoria conserva una preferenza privata user_label per compatibilità
 con il formato TXT esistente. Le nuove installazioni usano Utente.
 
 RELEASE: 0.6.5 struttura modulare senza riscrittura del motore.
-0.7.0 integrazione giochi (routing, disambiguazione, risultati basati su DB).
+0.7.0 integrazione giochi: agents/games_tool.py, route games in voce e Chat; sola lettura, nessun invio al modello o al web per la ricerca. Filtro famiglia/piattaforma, pagine di otto, metadati legacy non verificati.
 Obsidian, dati finanziari, documenti, web avanzato e Gmail rimangono futuri.
 Non numerare i file .py per release: usare Git e VERSION. I file schema
 hanno invece versione propria, svincolata dalla versione dell'applicazione.

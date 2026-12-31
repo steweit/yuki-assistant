@@ -19,6 +19,7 @@ from urllib.parse import urlsplit, parse_qs
 from uuid import UUID
 from app.session import Session
 from agents.calculator import Calculator
+from agents.games_tool import GamesTool
 
 from app.paths import ROOT as PROJECT_ROOT
 from app.lan import PRIVATE, is_private
@@ -100,7 +101,7 @@ class Cancelled(Exception): pass
 class ChatService:
     def __init__(self,owner,sara,gate,stream,web,time_tool,model):
         self.owner=owner; self.sara=sara; self.gate=gate; self.stream=stream
-        self.web=web; self.time_tool=time_tool; self.model=model
+        self.web=web; self.time_tool=time_tool; self.model=model; self.games=GamesTool()
         self.token=secrets.token_urlsafe(32)
         self.active={}; self.active_lock=threading.Lock()
         self.closing=False
@@ -191,9 +192,11 @@ class ChatService:
             if control:
                 control.memory_status({"mode":session.mode,"status":"ready","active":bool(sid)})
                 control.begin(q,"text",voice)
-            web_query=self.web.intent(q,temporary)
+            games_request=self.games.intent(q)
+            web_query=None if games_request is not None else self.web.intent(q,temporary)
             result=None
-            if web_query is None:
+            if games_request is not None: route="games"
+            elif web_query is None:
                 result=self.time_tool.route(q)
                 if result is not None: route="time"
                 else:
@@ -205,6 +208,11 @@ class ChatService:
             session.begin(q,"text",route,self.model if route in ("web","qwen") else None)
             send("session",id=session.sid,route=route)
             if control: control.route(route)
+            if route=="games":
+                send("status",text="Ricerca nel catalogo locale…")
+                t0=time.perf_counter()
+                result=self.games.execute(games_request)
+                if control: control.update(games_s=time.perf_counter()-t0)
             if route=="web":
                 send("status",text="Ricerca Internet…")
                 found=self.web.search(web_query)
@@ -228,7 +236,7 @@ class ChatService:
             if not answer.strip(): raise RuntimeError("Risposta vuota")
             elapsed=time.perf_counter()-llm_start
             if control and result is None: control.llm_done(elapsed,(first or llm_start)-llm_start)
-            state="truncated" if info.get("finish_reason") in ("length","content_filter") else ("error" if route=="web" and not sources else "complete")
+            state="truncated" if info.get("finish_reason") in ("length","content_filter") else ("error" if (route=="web" and not sources) or (route=="games" and not result.ok) else "complete")
             if sources:
                 appendix="\n\nFonti consultate:\n"+"\n".join(f"{r['id']}. {r['title']} — {r['url']}" for r in sources)
                 full=answer+appendix

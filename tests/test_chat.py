@@ -67,6 +67,32 @@ class TestChat(unittest.TestCase):
         self.assertEqual(ev[-1]["type"],"done",ev)
         self.assertEqual(len(self.get("/api/history?id="+sid)["messages"]),4)
         self.assertEqual(self.seen[-1][3][0][-1]["content"],"Risposta di prova.")
+    def test_games_without_inference(self):
+        import csv
+        from agents.games_db import HEADER, initial_import
+        from agents.games_tool import GamesTool
+        root=Path(self.temp.name)/"games"
+        src=root.parent/"games.csv"
+        with src.open("w",encoding="utf-8",newline="") as f:
+            csv.writer(f).writerows([HEADER,["1","000123","PS2","Synthetic Title","Synthetic Title","RPG","JP"]])
+        initial_import(root,src)
+        self.server.service.games=GamesTool(root)
+        ev=self.send("Ce l'ho Synthetic Title?",temporary=False,reasoning=True)
+        self.assertEqual(ev[0]["route"],"games")
+        self.assertEqual(ev[-1]["state"],"complete")
+        self.assertEqual(self.seen,[])
+        self.assertEqual(self.owner.control.counts["games"],1)
+        self.assertEqual(self.owner.control.token_totals["reported_requests"],0)
+        self.assertIn("ce l'hai",self.get("/api/history?id="+ev[0]["id"])["messages"][1]["body"].lower())
+        ev=self.send("/giochi aiuto")
+        self.assertEqual(ev[0]["route"],"games")
+        self.assertEqual(self.owner.control.counts["games"],1)
+        self.server.service.games=GamesTool(root/"absent")
+        ev=self.send("/giochi statistiche",temporary=False)
+        self.assertEqual(ev[-1]["state"],"error")
+        self.assertEqual(self.owner.control.counts["errors"],1)
+        self.assertEqual(self.seen,[])
+
     def test_routes_security(self):
         ev=self.send("/time Tokyo")
         self.assertEqual(ev[0]["route"],"time")

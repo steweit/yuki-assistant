@@ -1,4 +1,4 @@
-# Yuki Personal Assistant — 0.6.5
+# Yuki Personal Assistant — 0.7.0
 
 Assistente personale locale per macOS: voce, chat, strumenti deterministici,
 memoria SQLite e TXT, monitoraggio, gestione separata dei dati privati.
@@ -16,7 +16,7 @@ python yuki_voice.py --lan
 - Terminale: input vocale o testuale.
 - Control Center: porta 8765, monitor e wiki.
 - Chat: porta 8766, profili, reasoning, sessioni temporanee e archiviate.
-- Catalogo giochi: `python yuki_games.py --help` (CLI, integrazione conversazionale prevista nella 0.7.0).
+- Catalogo giochi: `python yuki_games.py --help` (CLI); in Chat e voce: `/giochi aiuto`, `/giochi statistiche`, `Ce l'ho Final Fantasy X?`. Risposte dirette SQLite, senza LLM.
 
 Leggere il Leggimi incluso prima di migrare o installare.
 
@@ -47,5 +47,5 @@ distribuzione pubblica: valutarla prima di rendere pubblico il repository.
 ## Collaudo
 `python -m unittest discover -s tests -v`
 
-La versione 0.6.5 è una riorganizzazione della 0.6.4; nessuna modifica
+La versione 0.7.0 aggiunge il catalogo conversazionale alla struttura modulare 0.6.5; nessuna modifica
 dello schema SQLite giochi o memoria. Vedi docs/Architettura.txt.

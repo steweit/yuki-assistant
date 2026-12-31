@@ -67,3 +67,6 @@
 !/yuki_migrate.py
 !/yuki_tools.py
 !/yuki_voice.py
+!/agents/games_tool.py
+!/tests/test_games_tool.py
+!/Leggimi 0.7.0.txt

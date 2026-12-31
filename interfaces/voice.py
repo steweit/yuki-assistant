@@ -12,6 +12,7 @@ from app.metrics import estimate_tokens
 import queue
 import threading
 from agents.calculator import Calculator
+from agents.games_tool import GamesTool
 from interfaces.control import ControlState, Monitor, PORT
 from app.lan import prepare_lan, add_lan_arguments
 import argparse
@@ -529,7 +530,7 @@ def speak_alice(text):
         subprocess.run(["say", "-v", "Alice", "-r", "175", "--", text], check=True)
 
 
-def answer_stream(text, voice, sara, started, use_model=True, direct=False, session=None, question=None, web_sources=None):
+def answer_stream(text, voice, sara, started, use_model=True, direct=False, session=None, question=None, web_sources=None, direct_state="complete"):
     # Muted and Alice modes do not allocate a Sara pipeline.
     pipeline = VoicePipeline(sara, started) if voice == "sara" else None
     splitter = SentenceBuffer()
@@ -584,7 +585,7 @@ def answer_stream(text, voice, sara, started, use_model=True, direct=False, sess
         if session:
             info["llm_s"] = llm_finish-llm_start if use_model else None
             info["first_text_s"] = first_text-llm_start if use_model and first_text else None
-            state = "truncated" if info.get("finish_reason") in ("length","content_filter") else "complete"
+            state = "truncated" if info.get("finish_reason") in ("length","content_filter") else ("complete" if use_model else direct_state)
             session.complete(question if question is not None else text, archived_answer, state, info)
         if pipeline:
             for part in splitter.feed("", final=True):
@@ -640,9 +641,11 @@ def run_session(sara, session, web=None, time_tool=None, gate=None, chat=None):
     sara.audio_root.chmod(0o700)
     voice = "sara"
     calculator = Calculator()
+    games = GamesTool()
     print(f"YUKI VOICE {VERSION} — streaming / calcolatrice Python / Control Center")
     print("Invio: parla | Scrivi una domanda | /sara | /alice | /mute | q: esci")
     print("/tts testo: test vocale | /calc espressione: calcolatrice (anche automatica)")
+    print("/giochi aiuto: catalogo locale | /giochi statistiche")
     print("/time città: ora esatta | /web domanda: ricerca Internet esplicita")
     print("/aiuto: memoria e sessioni | /nuova titolo | /temporanea | /archivio")
     print("Le richieste temporanee non entrano nella cronologia del monitor. Il microfono usa un WAV privato transitorio.")
@@ -682,7 +685,7 @@ def run_session(sara, session, web=None, time_tool=None, gate=None, chat=None):
                 if (old_mode,old_sid)!=(session.mode,session.sid) or command.split(" ",1)[0].lower() in ("/archivio","/temporanea","/chiudi","/nuova","/riprendi"):
                     calculator = Calculator()
                 continue
-            if command.startswith("/") and not (command.lower() in ("/time","/web") or command.lower().startswith(("/tts ","/calc ","/time ","/web "))):
+            if command.startswith("/") and not (command.lower() in ("/time","/web","/giochi","/games") or command.lower().startswith(("/tts ","/calc ","/time ","/web ","/giochi ","/games "))):
                 print("Comando sconosciuto. /aiuto")
                 continue
             if command.lower().startswith("/tts "):
@@ -716,44 +719,56 @@ def run_session(sara, session, web=None, time_tool=None, gate=None, chat=None):
             control.begin(text, "text" if command else "voice", voice, transcription_time)
             print(f"\nTu: {text}\nYuki sta elaborando...")
             request_result = "ok"
-            calc_start = time.perf_counter()
-            result = None if web.intent(text, session.mode=="temporary") is not None or text.lower().startswith("/time") else calculator.route(text)
-            if result is not None:
-                elapsed = time.perf_counter()-calc_start
-                session.begin(text, "text" if command else "voice", "calculator", None)
-                control.route("calculator")
-                control.update(calc_s=elapsed)
-                print(f"[Strumento: calcolatrice Python] {result.detail}", flush=True)
-                print(f"Calcolo Python: {elapsed:.3f} s (Qwen non utilizzato)", flush=True)
-                answer_stream(result.answer, voice, sara, start, use_model=False, direct=True, session=session, question=text)
+            games_request = games.intent(text)
+            if games_request is not None:
+                session.begin(text, "text" if command else "voice", "games", None)
+                control.route("games")
+                t0 = time.perf_counter()
+                found = games.execute(games_request)
+                elapsed = time.perf_counter() - t0
+                control.update(games_s=elapsed)
+                print(f"[Videogiochi] {found.detail} — {elapsed:.3f} s (Qwen non utilizzato)", flush=True)
+                request_result = "ok" if found.ok else "error"
+                answer_stream(found.answer, voice, sara, start, use_model=False, direct=True, session=session, question=text, direct_state="complete" if found.ok else "error")
             else:
-                web_query = web.intent(text, session.mode=="temporary")
-                time_result = None if web_query is not None else time_tool.route(text)
-                channel = "text" if command else "voice"
-                if time_result is not None:
-                    session.begin(text, channel, "time", None)
-                    control.route("time")
-                    print(f"[Strumento: Ora Python] {time_result.detail}", flush=True)
-                    answer_stream(time_result.answer, voice, sara, start, use_model=False, direct=True, session=session, question=text)
-                elif web_query is not None:
-                    session.begin(text, channel, "web", MODEL)
-                    control.route("web")
-                    t0=time.perf_counter()
-                    print(f"[Strumento: Internet — {web.provider}] Ricerca in corso...", flush=True)
-                    found=web.search(web_query)
-                    elapsed=time.perf_counter()-t0
-                    control.update(web_s=elapsed, web_sources_count=len(found.sources))
-                    print(f"[Internet] {found.detail} — {elapsed:.3f} s", flush=True)
-                    if found.sources:
-                        control.web_generating()
-                        answer_stream(web_query, voice, sara, start, session=session, question=text, web_sources=web.evidence(found))
-                    else:
-                        request_result = "error"
-                        answer_stream(found.answer, voice, sara, start, use_model=False, direct=True, session=session, question=text)
+                calc_start = time.perf_counter()
+                result = None if web.intent(text, session.mode=="temporary") is not None or text.lower().startswith("/time") else calculator.route(text)
+                if result is not None:
+                    elapsed = time.perf_counter()-calc_start
+                    session.begin(text, "text" if command else "voice", "calculator", None)
+                    control.route("calculator")
+                    control.update(calc_s=elapsed)
+                    print(f"[Strumento: calcolatrice Python] {result.detail}", flush=True)
+                    print(f"Calcolo Python: {elapsed:.3f} s (Qwen non utilizzato)", flush=True)
+                    answer_stream(result.answer, voice, sara, start, use_model=False, direct=True, session=session, question=text)
                 else:
-                    session.begin(text, channel, "qwen", MODEL)
-                    control.route("qwen")
-                    answer_stream(text, voice, sara, start, session=session)
+                    web_query = web.intent(text, session.mode=="temporary")
+                    time_result = None if web_query is not None else time_tool.route(text)
+                    channel = "text" if command else "voice"
+                    if time_result is not None:
+                        session.begin(text, channel, "time", None)
+                        control.route("time")
+                        print(f"[Strumento: Ora Python] {time_result.detail}", flush=True)
+                        answer_stream(time_result.answer, voice, sara, start, use_model=False, direct=True, session=session, question=text)
+                    elif web_query is not None:
+                        session.begin(text, channel, "web", MODEL)
+                        control.route("web")
+                        t0=time.perf_counter()
+                        print(f"[Strumento: Internet — {web.provider}] Ricerca in corso...", flush=True)
+                        found=web.search(web_query)
+                        elapsed=time.perf_counter()-t0
+                        control.update(web_s=elapsed, web_sources_count=len(found.sources))
+                        print(f"[Internet] {found.detail} — {elapsed:.3f} s", flush=True)
+                        if found.sources:
+                            control.web_generating()
+                            answer_stream(web_query, voice, sara, start, session=session, question=text, web_sources=web.evidence(found))
+                        else:
+                            request_result = "error"
+                            answer_stream(found.answer, voice, sara, start, use_model=False, direct=True, session=session, question=text)
+                    else:
+                        session.begin(text, channel, "qwen", MODEL)
+                        control.route("qwen")
+                        answer_stream(text, voice, sara, start, session=session)
             print(f"Trascrizione: {transcription_time:.3f} s")
             elapsed = time.perf_counter()-start
             print(f"Tempo totale: {elapsed:.3f} s")

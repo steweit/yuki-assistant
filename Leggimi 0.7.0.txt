@@ -1,0 +1,55 @@
+YUKI 0.7.0 — COLLEZIONE VIDEOGIOCHI
+
+Aggiornamento sorgenti della 0.6.5. Nessun database, CSV personale,
+ambiente Python, segreto o modello incluso. Nessuna migrazione di schema.
+
+Installazione sul Mac già collaudato:
+1. Chiudi Yuki con q. Conserva un backup privato dei dati.
+2. cd "$HOME/Yuki-next"
+3. git status --short
+   Se trovi modifiche non previste, fermati e verificane l'origine.
+4. git switch -c feature/games-0.7.0
+5. Copia Yuki_0.7.0_sorgenti.zip nella home del Mac e decomprimi:
+   unzip -o "$HOME/Yuki_0.7.0_sorgenti.zip" -d "$HOME/Yuki-next"
+6. source .venv/bin/activate
+   python -m unittest discover -s tests -v
+   python yuki_games.py verify
+   python yuki_tools.py verify
+7. python yuki_voice.py --lan
+   Chat e Control Center: ricarica le pagine.
+
+Prove consigliate in sessione temporanea:
+   /giochi aiuto
+   Quanti giochi ho?
+   Quanti giochi ho per PS2?
+   /giochi cerca Final Fantasy X
+   /giochi lingua giapponese | PS2
+   /giochi genere RPG | pagina 2
+   /giochi mancanti genere
+   /giochi codice 000123
+   /giochi id 1
+
+PS2 comprende tutte le piattaforme della famiglia PS2, mentre PS2-J
+seleziona l'edizione di piattaforma specifica. I codici rimangono stringhe.
+Ricerca titolo esatta (anche giapponese) e poi parziale; nessun risultato
+non dimostra che un titolo sotto altro nome non sia posseduto.
+I conteggi riguardano voci/edizioni, non titoli unici.
+Generi e lingue sono valori importati, non certificati.
+Le risposte non consumano token Qwen. La sintesi vocale rimane attiva
+secondo il profilo scelto. Per le pagine/ricerche non riconosciute usa
+la sintassi /giochi. Nessuna modifica o arricchimento automatico.
+
+Il monitor mostra le richieste archiviate, non quelle temporanee,
+come prima. La presenza del file DB non equivale a verifica integrità.
+Il catalogo non viene esposto come endpoint di amministrazione.
+Foto, CRUD, correzione metadati, agenti di verifica: futuri.
+
+Dopo il collaudo:
+git status --short
+git add .
+diff -u <(LC_ALL=C sort SOURCE_FILES.txt) <(git ls-files | LC_ALL=C sort)
+git diff --cached --stat
+Se tutto corrisponde:
+git commit -m "Add read-only conversational games catalog 0.7.0"
+git push -u origin feature/games-0.7.0
+La fusione su main e il tag si fanno dopo il collaudo, non ora.
