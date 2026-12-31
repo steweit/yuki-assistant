@@ -1,11 +1,13 @@
 .gitignore
 Leggimi 0.6.5.txt
+Leggimi 0.7.0.txt
 README.md
 SOURCE_FILES.txt
 VERSION
 agents/__init__.py
 agents/calculator.py
 agents/games_db.py
+agents/games_tool.py
 agents/time_tool.py
 agents/web_search.py
 app/__init__.py
@@ -43,6 +45,7 @@ tests/test_calcolatrice.py
 tests/test_chat.py
 tests/test_control.py
 tests/test_games.py
+tests/test_games_tool.py
 tests/test_lan.py
 tests/test_memoria.py
 tests/test_metrics.py

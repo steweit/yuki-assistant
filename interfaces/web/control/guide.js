@@ -3,7 +3,7 @@
    Per aggiornare la roadmap e la wiki, modificare soltanto questi array. */
 const YUKI_GUIDE={
  modules:[
-  {id:"mod-games",icon:"▦",name:"Videogiochi",version:"0.7.0",summary:"Catalogo locale delle edizioni possedute, console e lingue.",tasks:["Import CSV / catalogo precedente e verifica dei conteggi","Ricerca per titolo, piattaforma, lingua ed edizione","Foto personali facoltative: file esterni con riferimenti nel database"]},
+  {id:"mod-games",icon:"▦",name:"Videogiochi",version:"0.7.0",active:true,summary:"Catalogo locale delle edizioni possedute, console e lingue.",tasks:["Import CSV / catalogo precedente e verifica dei conteggi","Ricerca per titolo, piattaforma, lingua ed edizione","Foto personali facoltative: file esterni con riferimenti nel database"]},
   {id:"mod-notes",icon:"◧",name:"Note / Obsidian",version:"Futura",summary:"Note in testo semplice e documentazione delle versioni.",tasks:["Configurazione del vault autorizzato","Una nota per ogni nuova versione Yuki","Ricerca e scrittura controllata di note"]},
   {id:"mod-finance",icon:"€",name:"Finanze",version:"0.9",summary:"Archivio dei movimenti, dei conti e delle spese da Excel.",tasks:["Analisi del foglio originale e import di prova","Categorie, valuta e importi esatti; verifica dei totali","Ricerca spese per importo e periodo, collegamento ai documenti"]},
   {id:"mod-food",icon:"◉",name:"Alimentazione",version:"0.9",summary:"Diario personale e registrazioni dal foglio Excel esistente.",tasks:["Analisi del formato originale e import conservativo","Registrazioni di pasti e misure, senza inventare dati","Storico, correzioni ed esportazione"]},
@@ -31,9 +31,9 @@ const YUKI_GUIDE={
   ["0.6.3.1","Importazione e portabilità","planned","Import ChatGPT, allegati, formati strutturati e migrazioni."],
   ["0.6.3.2","Ora e ricerca Internet","done","Ora esatta locale e ricerca Tavily / SearXNG. Prima integrazione in collaudo."],
   ["0.6.4","Yuki Chat","done","Chat separata, profili, reasoning, voce nel browser, sessioni archiviate e temporanee; collaudo Mac."],
-  ["0.6.5","Struttura modulare","current","Sorgenti separati da dati privati, nomi stabili e preparazione GitHub."],
+  ["0.6.5","Struttura modulare","done","Sorgenti separati da dati privati, nomi stabili e preparazione GitHub."],
   ["Futura","Obsidian","planned","Note locali, documentazione versionata e registro di progetto."],
-  ["0.7.0","Collezione videogiochi","planned","Archivio SQLite e CLI predisposti; integrazione voce/chat, edizioni e foto da completare."],
+  ["0.7.0","Collezione videogiochi","current","Ricerca locale da Chat e voce, edizioni, conteggi, generi e lingue importati. Modifiche, foto e verifica metadati successive."],
   ["0.8.0","Verifica avanzata e agenti Internet","planned","Controllo incrociato delle fonti, mappe e attività specializzate."],
   ["0.9","Finanze e alimentazione","planned","Import dei fogli Excel reali in archivi distinti, controlli ed esportazioni."],
   ["0.10","Documenti","planned","PDF, archivio e collegamento ai movimenti verificati."],
@@ -83,6 +83,16 @@ const YUKI_GUIDE={
    ["Ricerca esplicita","Prompt Yuki","/web Ultime 5 notizie in Italia","Invia solo la domanda al provider esterno. Le fonti sono mostrate nel Terminale e salvate in archivio."],
    ["Ricerca automatica","Terminale macOS","python yuki_voice.py --lan --web-auto --time-online","Attiva trigger pubblici mirati e geocoding delle città non presenti. Automatico web escluso in modalità temporanea."],
    ["SearXNG privato","Terminale macOS","python yuki_voice.py --lan --web-provider searxng","Richiede YUKI_SEARXNG_URL già configurato; formato JSON abilitato sul proprio server."]
+  ]},
+  {name:"Catalogo videogiochi",items:[
+   ["Guida","Chat o prompt Yuki","/giochi aiuto","Comandi locali: nessuna inferenza né ricerca web."],
+   ["Statistiche","Chat o prompt Yuki","/giochi statistiche","Conteggi delle edizioni possedute, non dei titoli unici."],
+   ["Titolo","Chat o prompt Yuki","/giochi cerca Final Fantasy X","Ricerca esatta, poi possibili corrispondenze."],
+   ["Piattaforma","Chat o prompt Yuki","Quanti giochi ho per PS2?","PS2 include PS2-J; il filtro PS2-J è specifico."],
+   ["Codice","Chat o prompt Yuki","/giochi codice 000123","Il codice è testo: conserva gli zeri iniziali."],
+   ["Genere","Chat o prompt Yuki","/giochi genere RPG | PS2","Metadati importati non verificati."],
+   ["Lingua","Chat o prompt Yuki","/giochi lingua giapponese | pagina 2","Otto risultati per pagina."],
+   ["Metadati assenti","Chat o prompt Yuki","/giochi mancanti genere","Non completa i dati automaticamente."]
   ]},
   {name:"Memoria e sessioni",items:[
    ["Sessione archiviata","Prompt Yuki","/nuova Titolo | Progetto","Apre una sessione con titolo, progetto facoltativo e salvataggio SQLite + TXT."],
@@ -141,9 +151,10 @@ function renderAgentCatalog(){
 function renderGuideActivity(d){
  const item=d.current;
  set("agent-current",!d.integrated?"Monitor indipendente: sessione vocale non collegata.":item?routeName(item.route)+" · "+(phases[d.phase]?.[0]||"Elaborazione"):"In attesa di richieste.");
- set("agent-qwen-count",integer(d.counts.qwen));set("agent-calc-count",integer(d.counts.calculator));set("agent-tts-count",integer(d.counts.tts));set("agent-errors",integer(d.counts.errors));set("agent-web-count",integer(d.counts.web??0));set("agent-time-count",integer(d.counts.time??0));
+ set("agent-qwen-count",integer(d.counts.qwen));set("agent-calc-count",integer(d.counts.calculator));set("agent-tts-count",integer(d.counts.tts));set("agent-errors",integer(d.counts.errors));set("agent-web-count",integer(d.counts.web??0));set("agent-time-count",integer(d.counts.time??0));set("agent-games-count",integer(d.counts.games??0));
  $("agent-tools").replaceChildren(
  service("✳","Qwen / Bionic","Modello locale",d.api.ok?"API raggiungibile":d.api.ok===false?"API offline":"Verifica",d.api.ok?"good":"warn"),
+ service("▦","Videogiochi","SQLite · sola lettura",!d.integrated?"Non collegato":item?.route==="games"?"In uso":d.games?.present?"DB presente":"DB assente",d.integrated&&d.games?.present?"good":"warn"),
  service("∑","Calcolatrice","Python · locale",!d.integrated?"Non collegata":item?.route==="calculator"?"Richiesta in corso":"Disponibile",d.integrated?"good":""),
  service("◷","Ora e fusi","Python · "+(d.web?.time_online?"geocoding opzionale":"offline"),item?.route==="time"?"In uso":d.integrated?"Disponibile":"Non collegata",d.integrated?"good":""),
  service("◎","Ricerca Internet",(d.web?.provider||"—")+" · "+integer(d.counts.web??0)+" richieste",item?.route==="web"?"In uso":d.web?.provider?(d.web.auto?"Automatica + manuale":"Manuale"):"Non collegata",d.web?.provider?"good":""),
@@ -167,13 +178,13 @@ function renderModule(tab){
  set("module-title",item?item.name:"Moduli");set("module-subtitle",item?item.summary:"Aree funzionali del progetto. Seleziona un modulo per vedere le funzioni previste.");
  if(!item){
   el.className="module-grid";el.replaceChildren(...YUKI_GUIDE.modules.map(m=>{
-   const e=node("article","card module");e.append(node("span","module-icon",m.icon),node("h3","",m.name),node("p","",m.summary),guideStatus("Pianificato · "+m.version,"planned"),guideButton("Dettagli",()=>chooseTab(m.id)));return e;
+   const e=node("article","card module");e.append(node("span","module-icon",m.icon),node("h3","",m.name),node("p","",m.summary),guideStatus((m.active?"Operativo · ":"Pianificato · ")+m.version,m.active?"done":"planned"),guideButton("Dettagli",()=>chooseTab(m.id)));return e;
   }));return;
  }
  el.className="module-detail";
  const e=node("article","card");const header=node("div","module-detail-header");
- header.append(node("span","module-icon",item.icon),node("h3","",item.name),guideStatus("Pianificato · "+item.version,"planned"));
- e.append(header,node("p","","Questo modulo non è ancora implementato. Non legge né modifica alcun dato."));
+ header.append(node("span","module-icon",item.icon),node("h3","",item.name),guideStatus((item.active?"Operativo · ":"Pianificato · ")+item.version,item.active?"done":"planned"));
+ e.append(header,node("p","",item.active?"Ricerca dal Terminale e dalla Chat in sola lettura. Generi e lingue importati non verificati; modifica e foto future.":"Questo modulo non è ancora implementato. Non legge né modifica alcun dato."));
  const ul=node("ul","feature-list");for(const t of item.tasks)ul.append(node("li","",t));
  e.append(ul,guideButton("Vedi roadmap",()=>chooseTab("roadmap")));el.replaceChildren(e);
 }

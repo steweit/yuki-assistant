@@ -22,7 +22,7 @@ from app.metrics import Extras, estimate_tokens
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from app.paths import ROOT as PROJECT_ROOT, VERSION
+from app.paths import ROOT as PROJECT_ROOT, VERSION, GAMES
 from config.settings import MODEL, MODELS_URL
 ROOT=PROJECT_ROOT/"interfaces/web/control"
 PORT = 8765
@@ -62,7 +62,7 @@ class ControlState:
         self.samples = collections.deque(maxlen=90)
         self.hardware = {"cpu": None, "memory": None, "gpu": None, "gpu_source": None, "pressure": None, "swap": None}
         self.api = {"ok": None, "models": [], "checked": None}
-        self.counts = {"requests": 0, "qwen": 0, "calculator": 0, "tts": 0, "time": 0, "web": 0, "errors": 0}
+        self.counts = {"requests": 0, "qwen": 0, "calculator": 0, "tts": 0, "time": 0, "web": 0, "games": 0, "errors": 0}
         self.web = {"provider":None,"auto":False,"time_online":False}
         self.token_totals={"reported_input":0,"reported_output":0,"estimated_input":0,"estimated_output":0,"reported_requests":0,"estimated_requests":0}
         self.log("Sistema", "Sessione vocale avviata" if integrated else "Monitor indipendente avviato")
@@ -163,7 +163,7 @@ class ControlState:
                 self.current["route"] = route
                 self.llm_clock = time.perf_counter() if route == "qwen" else None
                 self.phase = "generating" if route == "qwen" else "routing"
-                self.log("Yuki", {"qwen": "Richiesta a Qwen", "calculator": "Calcolo Python", "tts": "Test vocale", "time":"Ora e fuso orario", "web":"Ricerca Internet"}[route])
+                self.log("Yuki", {"qwen": "Richiesta a Qwen", "calculator": "Calcolo Python", "tts": "Test vocale", "time":"Ora e fuso orario", "web":"Ricerca Internet", "games":"Catalogo videogiochi SQLite"}[route])
 
     def delta(self, content):
         with self.lock:
@@ -246,7 +246,7 @@ class ControlState:
                 "hardware": self.hardware, "api": self.api, "counts": self.counts, "token_totals":self.token_totals,
                 "machine": {"os": platform.system(), "release": platform.mac_ver()[0] or platform.release(),
                             "arch": platform.machine(), "cores": os.cpu_count()},
-                "web": self.web, "expected_model": MODEL, "csrf": self.token, "access":self.access,
+                "games": {"present": (GAMES/"yuki_games.db").is_file()}, "web": self.web, "expected_model": MODEL, "csrf": self.token, "access":self.access,
                 "tinyasr": bool(shutil.which("tinyasr")), "kokoro_python": (Path.home()/"KokoroTest/.venv/bin/python").is_file()})
 
 def run_command(args, timeout=1.8):

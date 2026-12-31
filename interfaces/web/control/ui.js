@@ -1,5 +1,5 @@
 "use strict";
-const FRONTEND_VERSION="0.6.5";
+const FRONTEND_VERSION="0.7.0";
 const $=id=>document.getElementById(id);
 const set=(id,v)=>{ $(id).textContent=v; };
 const finite=v=>typeof v==="number"&&Number.isFinite(v);
@@ -13,7 +13,7 @@ const watts=v=>finite(v)?fmt(v,2)+" W":"—";
 const sumKnown=(a,b)=>finite(a)||finite(b)?(finite(a)?a:0)+(finite(b)?b:0):null;
 const clock=v=>finite(v)?new Date(v*1000).toLocaleTimeString("it-IT"):"—";
 const voiceName=v=>({sara:"Sara",alice:"Alice",silenziosa:"Silenziosa"})[v]||"—";
-const routeName=v=>({qwen:"Qwen",calculator:"Calcolatrice",tts:"Test vocale",time:"Ora e fuso",web:"Ricerca Internet"})[v]||"Elaborazione";
+const routeName=v=>({qwen:"Qwen",calculator:"Calcolatrice",tts:"Test vocale",time:"Ora e fuso",web:"Ricerca Internet",games:"Videogiochi"})[v]||"Elaborazione";
 const phases={idle:["Pronta","In attesa di una richiesta dal Terminale."],starting:["Avvio in corso","Preparazione del processo vocale."],listening:["In ascolto","Microfono in registrazione."],transcribing:["Trascrizione","TinyASR sta convertendo il parlato in testo."],routing:["Elaborazione","Selezione dello strumento o preparazione della risposta."],generating:["Qwen in generazione","Streaming del testo dal modello locale."],speaking:["Riproduzione","Elaborazione e riproduzione vocale in corso."],done:["Risposta pronta","Elaborazione terminata."],stopped:["Solo monitor","Avvia Yuki Voice per collegare richieste e voce."],error:["Errore","Controlla il Terminale."]};
 let data=null,paused=false,loading=false,range=60,activeTab="overview",pending=false,toastTimer,disconnected=true;
 const enabled={cpu:true,memory:true,gpu:true};
@@ -41,6 +41,7 @@ function renderServices(d){const a=d.api;const qactive=d.integrated&&d.phase==="
  service("✳","Qwen / Bionic",d.expected_model,qstatus,qTone),
  service("≋","TinyASR","Riconoscimento offline",asr,d.tinyasr||d.phase==="transcribing"?"good":"warn"),
  service("◈","Kokoro / Sara","Sintesi vocale",sora,d.sara?"good":d.kokoro_python?"":"warn"),
+ service("▦","Videogiochi","SQLite · sola lettura",!d.integrated?"Non collegato":d.current?.route==="games"?"In uso":d.games?.present?"DB presente":"DB assente",d.integrated&&d.games?.present?"good":"warn"),
  service("∑","Calcolatrice","Python · locale",d.integrated?(d.current?.route==="calculator"?"In uso":"Disponibile"):"Non collegata",d.integrated?"good":""),
  service("◷","Ora e fusi","Python · "+(d.web?.time_online?"geocoding opzionale":"offline"),d.integrated?"Disponibile":"Non collegata",d.integrated?"good":""),
  service("◎","Ricerca Internet",d.web?.provider||"Non configurata",d.current?.route==="web"?"In uso":d.web?.provider?(d.web.auto?"Automatica + manuale":"Manuale"):"Non collegata",d.web?.provider?"good":""),
@@ -63,7 +64,7 @@ function setConversation(d){const item=d.current||d.recent[0];const box=$("last-
  set("time-chunk-gap",finite(item?.first_audio_s)&&finite(item?.first_chunk_s)?secs(Math.max(0,item.first_audio_s-item.first_chunk_s)):"—");
  set("time-parts-started",integer(item?.parts_generated));}
 function renderHistory(d){const h=$("history-list");h.replaceChildren();if(!d.recent.length&&!d.current)h.append(node("p","conversation-empty","Nessuna richiesta registrata."));for(const item of [...(d.current?[d.current]:[]),...d.recent]){const e=node("div","history-item"),head=node("div","history-head");head.append(node("strong","",routeName(item.route)+" • "+voiceName(item.voice)),node("span","model-chip",item.result==="running"?"In corso":item.result==="ok"?"Completata":item.result),node("time","",clock(item.at)));e.append(head,node("div","history-task",item.prompt||"Testo non acquisito"));if(item.answer)e.append(node("div","history-answer",item.answer));const details=["ASR "+secs(item.transcription_s),"Qwen "+secs(item.llm_s),"Primo audio "+secs(item.first_audio_s),"Totale "+secs(item.total_s)];if(item.route==="qwen"){details.push("Input "+tok(item.prompt_tokens,item.prompt_estimate), "Output "+tok(item.tokens,item.tokens_estimate),"Chunk "+integer(item.chunks));}
- if(finite(item.tts_s))details.push("Sintesi "+secs(item.tts_s));if(finite(item.audio_s))details.push("Audio "+secs(item.audio_s));if(finite(item.parts_queued))details.push("Parti "+(item.parts??0)+"/"+item.parts_queued);if(finite(item.calc_s))details.push("Calcolo "+secs(item.calc_s));if(finite(item.web_s))details.push("Web "+secs(item.web_s)+" · "+(item.web_sources_count??0)+" fonti");e.append(node("div","history-times",details.join("  ·  ")));h.append(e);}
+ if(finite(item.tts_s))details.push("Sintesi "+secs(item.tts_s));if(finite(item.audio_s))details.push("Audio "+secs(item.audio_s));if(finite(item.parts_queued))details.push("Parti "+(item.parts??0)+"/"+item.parts_queued);if(finite(item.calc_s))details.push("Calcolo "+secs(item.calc_s));if(finite(item.games_s))details.push("SQLite "+secs(item.games_s));if(finite(item.web_s))details.push("Web "+secs(item.web_s)+" · "+(item.web_sources_count??0)+" fonti");e.append(node("div","history-times",details.join("  ·  ")));h.append(e);}
  const log=$("events");log.replaceChildren();if(!d.events.length)log.append(node("p","","Nessun evento."));for(const e of d.events){const r=node("div","event "+e.level);r.append(node("time","",clock(e.at)),node("strong","",e.component),node("span","",e.message));log.append(r);}
 }
 function render(d){data=d;const hw=d.hardware,a=d.api,mem=hw.memory;
@@ -97,7 +98,7 @@ function render(d){data=d;const hw=d.hardware,a=d.api,mem=hw.memory;
  set("session-in",integer(tot.reported_input));set("session-out",integer(tot.reported_output));set("session-in-est",finite(tot.estimated_input)?"≈ "+integer(tot.estimated_input):"—");set("session-out-est",finite(tot.estimated_output)?"≈ "+integer(tot.estimated_output):"—");
  set("sys-wired",gb(mem?.wired));set("sys-compressed",gb(mem?.compressed));set("sys-file",gb(mem?.file_backed));set("sys-macmon-ram",gb(sens.ram_usage));
  renderServices(d);setConversation(d);renderHistory(d);renderGuideActivity(d);
- set("nav-count",d.recent.length);set("count-requests",d.counts.requests);set("count-qwen",d.counts.qwen);set("count-calc",d.counts.calculator);set("count-errors",d.counts.errors);
+ set("nav-count",d.recent.length);set("count-requests",d.counts.requests);set("count-qwen",d.counts.qwen);set("count-calc",d.counts.calculator);set("count-games",d.counts.games??0);set("count-errors",d.counts.errors);
  for(const b of document.querySelectorAll("[data-voice]")){const selected=b.dataset.voice===d.voice;b.classList.toggle("selected",selected);b.setAttribute("aria-pressed",selected);}
  set("voice-note",d.integrated?"Il cambio non interrompe la riproduzione corrente.":"Controlli disponibili avviando Yuki Voice.");
  $("history-toggle").setAttribute("aria-checked",d.history_enabled);
