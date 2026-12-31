@@ -957,7 +957,9 @@ def _worker():
                             max_output_chars=16000,max_zip_uncompressed_bytes=64*1024**2)
         r=DocumentExtractor(opts).extract_bytes(data,filename=name)
         if r.errors:
-            print(json.dumps({"error":"Documento non leggibile, non supportato o dipendenza mancante."}))
+            message = ("Il PDF è cifrato o protetto. Carica una copia non protetta del documento."
+                       if r.metadata.get("encrypted") else "Documento non leggibile, non supportato o dipendenza mancante.")
+            print(json.dumps({"error":message}))
             return
         chunks=[]; remaining=16000; clipped=r.truncated
         for sec in r.sections:

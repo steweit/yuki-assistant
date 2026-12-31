@@ -31,7 +31,7 @@ def source_files(root):
         rel=safe_path(name)
         allowed_dirs={"app","agents","interfaces","config","database","scripts","tests","docs"}
         allowed_root={"VERSION","SOURCE_FILES.txt",".gitignore","README.md","LICENSE","ROADMAP.md","CHANGELOG.md","SECURITY.md","Leggimi 0.6.5.txt","Leggimi 0.7.0.txt","Leggimi 0.7.1.txt","Leggimi 0.7.2.txt","Leggimi 0.7.3.txt","yuki_voice.py","yuki_control.py","yuki_tools.py","yuki_games.py","yuki_migrate.py"}
-        if name not in {".github/workflows/tests.yml", "docs/screenshots/chat.png", "docs/screenshots/controlcenter.png", "docs/screenshots/voce.png"} and ((len(rel.parts)==1 and name not in allowed_root) or (len(rel.parts)>1 and (rel.parts[0] not in allowed_dirs or "local" in rel.parts or rel.suffix not in {".py",".js",".html",".css",".sql",".sh",".txt",".md"} or SECRET_RE.search(rel.name)))):
+        if name not in {".github/workflows/tests.yml", "docs/screenshots/chat.png", "docs/screenshots/controlcenter.png", "docs/screenshots/voce.png"} and ((len(rel.parts)==1 and name not in allowed_root) or (len(rel.parts)>1 and (rel.parts[0] not in allowed_dirs or "local" in rel.parts or rel.suffix not in {".py",".js",".html",".css",".sql",".sh",".txt",".md",".swift"} or SECRET_RE.search(rel.name)))):
             raise ValueError("Dati privati nel manifest sorgenti")
         p=root/rel
         if not p.is_file() or any((root.joinpath(*rel.parts[:i])).is_symlink() for i in range(1,len(rel.parts)+1)):

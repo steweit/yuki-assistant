@@ -13,7 +13,7 @@ const watts=v=>finite(v)?fmt(v,2)+" W":"—";
 const sumKnown=(a,b)=>finite(a)||finite(b)?(finite(a)?a:0)+(finite(b)?b:0):null;
 const clock=v=>finite(v)?new Date(v*1000).toLocaleTimeString("it-IT"):"—";
 const voiceName=v=>({sara:"Sara",alice:"Alice",silenziosa:"Silenziosa"})[v]||"—";
-const routeName=v=>({qwen:"Qwen",calculator:"Calcolatrice",tts:"Test vocale",time:"Ora e fuso",web:"Ricerca Internet",games:"Videogiochi"})[v]||"Elaborazione";
+const routeName=v=>({qwen:"Qwen",calculator:"Calcolatrice",tts:"Test vocale",time:"Ora e fuso",web:"Ricerca Internet",games:"Videogiochi",ocr:"OCR locale"})[v]||"Elaborazione";
 const phases={idle:["Pronta","In attesa di una richiesta dal Terminale."],starting:["Avvio in corso","Preparazione del processo vocale."],listening:["In ascolto","Microfono in registrazione."],transcribing:["Trascrizione","TinyASR sta convertendo il parlato in testo."],routing:["Elaborazione","Selezione dello strumento o preparazione della risposta."],generating:["Qwen in generazione","Streaming del testo dal modello locale."],speaking:["Riproduzione","Elaborazione e riproduzione vocale in corso."],done:["Risposta pronta","Elaborazione terminata."],stopped:["Solo monitor","Avvia Yukikoe Voice per collegare richieste e voce."],error:["Errore","Controlla il Terminale."]};
 let data=null,paused=false,loading=false,range=60,activeTab="overview",pending=false,toastTimer,disconnected=true,connectionFailures=0;
 const enabled={cpu:true,memory:true,gpu:true};

@@ -87,3 +87,7 @@ tests/test_document_chat.py
 docs/Fase_0.7.4_3.md
 tests/test_chat_ui.py
 tests/test_chat_ui.js
+app/ocr.py
+scripts/apple_vision_ocr.swift
+docs/Fase_0.7.4_OCR.md
+tests/test_ocr.py

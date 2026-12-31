@@ -237,7 +237,7 @@ requestStarted=true;
 const response=await fetch("/api/send",{method:"POST",headers:{"Content-Type":"application/json","X-Yuki-Token":token},body:JSON.stringify({message:q,profile:$("profile").value,voice:$("voice").value,reasoning:$("reasoning").checked,temporary:currentMode,session:currentMode?null:sid,history:currentMode?pairs.slice(-5):[],request_id:rid,attachments}),signal:aborter.signal});attachments=[];if(!response.ok){rejected=true;const error=await response.json();throw Error(error.error||"Errore HTTP "+response.status)}const reader=response.body.getReader(),decoder=new TextDecoder();let buf="";
 const event=e=>{if(e.type==="session"){accepted=true;sid=e.id;
 if(!currentMode&&selected&&e.attachments?.length){if(localCard)forgetLocalPreview(localCard);localCard=null;for(const meta of e.attachments)showArchivedAttachment(user,sid,meta)}
-if(!currentMode&&!oldSid)$("chat-title").textContent=q.slice(0,70);view.meta.append(el("span","",({web:"Internet",time:"Ora locale",calculator:"Calcolatrice",games:"Videogiochi · SQLite",tts:"Test vocale",qwen:"Qwen"})[e.route]||e.route))}
+if(!currentMode&&!oldSid)$("chat-title").textContent=q.slice(0,70);view.meta.append(el("span","",({web:"Internet",time:"Ora locale",calculator:"Calcolatrice",games:"Videogiochi · SQLite",tts:"Test vocale",ocr:"OCR locale",qwen:"Qwen"})[e.route]||e.route))}
 else if(e.type==="delta"){answer+=e.text;view.content.dataset.raw=answer;renderText(view.content,answer);scroll()}
 else if(e.type==="sources")showSources(view,e.sources)
 else if(e.type==="status"){status(e.text,"busy");if(e.text==="Preparazione audio…"&&!audioStopped){$("audio-panel").hidden=false;$("audio-status").textContent="Preparazione audio…"}}

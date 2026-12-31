@@ -21,6 +21,9 @@ from uuid import UUID
 from app.session import Session
 from app.memory import norm
 from app.attachments import parse_attachments, MAX_ATTACHMENT_ENCODED, local_endpoint, DocumentAttachment
+from app import ocr
+from dataclasses import replace
+from types import SimpleNamespace
 from agents.calculator import Calculator
 from agents.games_tool import GamesTool
 
@@ -291,12 +294,15 @@ class ChatService:
             if control:
                 control.memory_status({"mode":session.mode,"status":"ready","active":bool(sid)})
                 control.begin(q,"text",voice)
+            ocr_language=ocr.command(q)
+            is_ocr=ocr_language is not None
             is_tts=not images and q.lower().startswith("/tts ") and bool(q[5:].strip())
-            games_request=None if images or is_tts else self.games.intent(q)
-            web_query=None if images or is_tts or games_request is not None else self.web.intent(q,temporary)
+            games_request=None if images or is_tts or is_ocr else self.games.intent(q)
+            web_query=None if images or is_tts or is_ocr or games_request is not None else self.web.intent(q,temporary)
             result=None
-            if is_tts:
-                from types import SimpleNamespace
+            if is_ocr:
+                route="ocr"
+            elif is_tts:
                 result=SimpleNamespace(answer=q[5:].strip())
                 route="tts"
             elif games_request is not None: route="games"
@@ -321,9 +327,30 @@ class ChatService:
             send("session",**event)
             document=next((a for a in images if isinstance(a,DocumentAttachment)),None)
             if images: send("status",text="Analisi documento locale…" if document else "Analisi immagine locale…")
-            if document and not document.text.strip():
-                from types import SimpleNamespace
-                result=SimpleNamespace(answer="Non è stato possibile estrarre testo leggibile dal documento.")
+            if document and document.ocr_pages:
+                send("status",text="OCR locale delle pagine scannerizzate…")
+                document=ocr.enrich_document(document,ocr_language or "auto")
+                images=(document,)
+            elif images and document is None and (is_ocr or ocr.available()):
+                send("status",text="OCR locale dell'immagine…")
+                item,=ocr.recognize(images[0].data,language=ocr_language or "auto")
+                if item.text:
+                    images=(replace(images[0],ocr_text=item.text),)
+                if is_ocr:
+                    msg=item.text[:11000] or ocr.explanation(item.status)
+                    if len(item.text)>11000: msg+="\n\nEstrazione mostrata solo in parte (limite risposta OCR)."
+                    if item.text:
+                        msg+="\n\nTrascrizione OCR Apple Vision: da verificare con l'immagine originale."
+                        if item.status!="ok": msg+=" "+ocr.explanation(item.status)
+                    result=SimpleNamespace(answer=msg)
+            if is_ocr and not images:
+                result=SimpleNamespace(answer="Allega un'immagine o un documento e invia /ocr. Puoi specificare /ocr ja, /ocr it o /ocr en.")
+            if document:
+                if not document.text.strip():
+                    result=SimpleNamespace(answer="Non è stato possibile estrarre testo leggibile dal documento.")
+                elif is_ocr:
+                    result=SimpleNamespace(answer=document.text[:11000]+("\n\nEstrazione mostrata solo in parte (limite risposta OCR)." if len(document.text)>11000 else ""))
+            if cancel.is_set(): raise Cancelled()
             if control: control.route(route)
             if route=="games":
                 send("status",text="Ricerca nel catalogo locale…")

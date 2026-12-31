@@ -52,7 +52,7 @@ METRIC_NUMBERS = (
     "chars_per_s", "chunks", "parts_generated", "parts_queued", "parts",
     "first_chunk_s", "games_s", "calc_s", "web_s", "web_sources_count",
 )
-ROUTES = ("qwen", "calculator", "tts", "time", "web", "games")
+ROUTES = ("qwen", "calculator", "tts", "time", "web", "games", "ocr")
 RESULTS = ("running", "ok", "error", "cancelled")
 
 def metric_number(value):
@@ -109,7 +109,7 @@ class ControlState:
         self.samples = collections.deque(maxlen=90)
         self.hardware = {"cpu": None, "memory": None, "gpu": None, "gpu_source": None, "pressure": None, "swap": None}
         self.api = {"ok": None, "models": [], "checked": None}
-        self.counts = {"requests": 0, "qwen": 0, "calculator": 0, "tts": 0, "time": 0, "web": 0, "games": 0, "errors": 0}
+        self.counts = {"requests": 0, "qwen": 0, "calculator": 0, "tts": 0, "time": 0, "web": 0, "games": 0, "ocr": 0, "errors": 0}
         self.web = {"provider":None,"auto":False,"time_online":False}
         self.token_totals={"reported_input":0,"reported_output":0,"estimated_input":0,"estimated_output":0,"reported_requests":0,"estimated_requests":0}
         # No per-request temporary history: at most the last numeric result and
@@ -237,7 +237,7 @@ class ControlState:
                 self.current["route"] = route
                 self.llm_clock = time.perf_counter() if route == "qwen" else None
                 self.phase = "generating" if route == "qwen" else "routing"
-                self.log("Yuki", {"qwen": "Richiesta a Qwen", "calculator": "Calcolo Python", "tts": "Test vocale", "time":"Ora e fuso orario", "web":"Ricerca Internet", "games":"Catalogo videogiochi SQLite"}[route])
+                self.log("Yuki", {"qwen": "Richiesta a Qwen", "calculator": "Calcolo Python", "tts": "Test vocale", "time":"Ora e fuso orario", "web":"Ricerca Internet", "games":"Catalogo videogiochi SQLite", "ocr":"OCR locale Apple Vision"}[route])
 
     def delta(self, content):
         with self.lock:

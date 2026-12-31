@@ -20,6 +20,7 @@ class ImageAttachment:
     data: bytes
     width: int
     height: int
+    ocr_text: str = ""
 
     @property
     def sha256(self):
@@ -122,6 +123,8 @@ class DocumentAttachment:
     warnings: bool
     width: int = 0
     height: int = 0
+    ocr_completed: tuple = ()
+    ocr_issue: str = ""
 
     @property
     def sha256(self):
@@ -133,7 +136,11 @@ class DocumentAttachment:
         if self.truncated:
             notices.append("Documento analizzato solo in parte (limite di estrazione).")
         if self.ocr_pages:
-            notices.append("OCR non ancora disponibile; pagine candidate: "+", ".join(map(str,self.ocr_pages))+".")
+            notices.append("Pagine non lette o lette solo in parte con OCR: "+", ".join(map(str,self.ocr_pages))+".")
+        if self.ocr_completed:
+            notices.append("Testo OCR (Apple Vision, da verificare) nelle pagine: "+", ".join(map(str,self.ocr_completed))+".")
+        if self.ocr_issue:
+            notices.append(self.ocr_issue)
         if self.warnings and not notices:
             notices.append("L'estrazione ha segnalato possibili contenuti non leggibili.")
         return " ".join(notices)
