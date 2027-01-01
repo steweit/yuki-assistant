@@ -1,5 +1,8 @@
 # 0.7.5 — Checkpoint 1B: backend trascrizione web
 
+Nota storica: checkpoint precedente alla release. Per la versione finale
+seguire Leggimi 0.7.5.txt e docs/INSTALL.md.
+
 VERSION resta 0.7.4 fino alla release finale. Usare il branch
 feature/web-audio-0.7.5, con Yukikoe fermo durante l'aggiornamento.
 Nessuna nuova dipendenza o migrazione. Interfaccia web ancora invariata:

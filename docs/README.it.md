@@ -1,4 +1,4 @@
-# Yukikoe Personal Assistant — 0.7.4
+# Yukikoe Personal Assistant — 0.7.5
 
 Assistente personale locale per macOS: voce, chat, strumenti deterministici,
 memoria SQLite e TXT, monitoraggio, gestione separata dei dati privati.
@@ -7,7 +7,8 @@ dipendenza da un modello specifico nel formato dati.
 
 Yukikoe è il nome pubblico del progetto; Yuki resta il nome dell'assistente
 e il prefisso tecnico. Comandi `yuki_*.py`, variabili `YUKI_*`, identificatori
-API, credenziali, archivi e percorsi non cambiano.
+API, credenziali, archivi e percorsi non cambiano. Gli screenshot precedenti
+al cambio di nome possono ancora mostrare Yuki.
 
 ## Avvio
 
@@ -76,7 +77,20 @@ e i modelli mantengono le proprie licenze. Vedi ../SECURITY.md.
   pagine candidate per richiesta. PDF cifrati non supportati.
 - L'OCR può sbagliare caratteri, furigana e ordine di lettura. Non è una
   trascrizione verificata. La lettura di documenti lunghi può essere parziale.
-- Microfono web non ancora disponibile; la voce in uscita resta operativa.
+- Tasto OCR: seleziona JA (default), Auto, IT o EN, prepara il comando,
+  poi premi Invia. La bozza non OCR non viene sovrascritta.
+
+## Dettatura web (0.7.5)
+
+- Premi Microfono, autorizza il browser e parla; Trascrivi rilascia il
+  microfono. Il limite di 60 s avvia automaticamente la trascrizione.
+- TinyASR locale (lingua italiana); il testo è aggiunto alla bozza,
+  correggibile prima di Invia. Annulla scarta il risultato; il server
+  può ancora completare una trascrizione già iniziata.
+- Registrazione solo su richiesta, audio non archiviato. Occorre un
+  browser compatibile con AudioWorklet e localhost o HTTPS LAN attendibile.
+- Nessuna nuova dipendenza o migrazione da 0.7.4; backup privato consigliato.
+  Vedi Leggimi 0.7.5.txt.
 
 Prima di passare dalla 0.7.3 fare un backup privato verificato: lo schema
 memoria passa da 1 a 3. Per il ritorno alla 0.7.3 ripristinare il backup
@@ -93,6 +107,8 @@ ricordi confermati dalla Chat.
 
 ## Collaudo
 `python -m unittest discover -s tests -v`
+
+Con Node 22+ (facoltativo): `node --test tests/test_chat_ui.js tests/test_audio_dsp.mjs tests/test_audio_recorder.mjs`.
 
 La 0.7.3 aggiunge ricerca ed eliminazione delle conversazioni dal browser.
 

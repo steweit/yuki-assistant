@@ -37,8 +37,9 @@ const YUKI_GUIDE={
   ["0.7.1","Sintesi multilingue e interruzione","done","Kokoro italiano, inglese e giapponese con modello condiviso, Stop audio, riepiloghi vocali. Collaudo acustico sul Mac necessario."],
   ["0.7.2","Identità Yukikoe e telemetria privata","done","Nuova identità pubblica, compatibilità Yuki, token e latenze in RAM anche in temporanea, senza cronologia."],
   ["0.7.3","Ricerca e gestione Chat","done","Ricerca archivio e conversazione, eliminazione con conferma."],
-  ["0.7.4","Allegati e OCR","current","Immagini, documenti, anteprime e download dall’archivio, OCR Apple Vision."],
-  ["0.7.5","Microfono nella Chat","planned","Registrazione esplicita, trascrizione locale, rilascio del microfono e tasto OCR con giapponese predefinito."],
+  ["0.7.4","Allegati e OCR","done","Immagini, documenti, anteprime e download dall’archivio, OCR Apple Vision."],
+  ["0.7.5","Microfono nella Chat","current","Registrazione esplicita, trascrizione locale, rilascio del microfono e tasto OCR con giapponese predefinito."],
+  ["Futura","Client mobile","planned","Valutare PWA e prototipo Android indipendente; motori sul Mac, LAN HTTPS, accesso remoto protetto da progettare."],
   ["0.7.6","Meteo e motore giapponese","planned","Integrare e collaudare meteo e dizionario/analisi morfologica offline caricati su richiesta."],
   ["0.8.0","Agenti specializzati","planned","Insegnante giapponese, lettura guidata, progressi Tobira, ripassi, pronuncia e kanji; verifica delle fonti."],
   ["0.9","Finanze e alimentazione","planned","Import dei fogli Excel reali in archivi distinti, controlli ed esportazioni."],
@@ -52,7 +53,8 @@ const YUKI_GUIDE={
   ["Mappe e itinerari","Da implementare","Necessità osservata nel test Como → Milano → Roma → Venezia: recuperare distanze e durata da una fonte cartografica."],
   ["Ricerca web / verifica","In collaudo","Tavily / SearXNG; fonti salvate, verifica incrociata futura."],
   ["Memoria personale","In collaudo","Sessioni, ricordi confermati, controllo e rimozione; allegati Chat operativi; import storico ancora futuro."],
-  ["Chat testuale dal browser","In collaudo","Porta 8766, profili, reasoning, streaming, voce nel browser, archivio e modalità temporanea. Cerca nei messaggi; elimina con conferma dal menu o dalla chat."],
+  ["Chat dal browser","Già disponibile","Porta 8766, profili, reasoning, streaming, dettatura locale e voce in uscita, allegati e OCR, archivio e modalità temporanea. Verificare affidabilità nell’uso quotidiano."],
+  ["Utilizzo quotidiano","Da valutare","Annotare necessità reali, errori, prestazioni e funzioni utilizzate prima di estendere il nucleo."],
   ["Agenti, permessi e audit","Da progettare","Registro di esecuzione per agente, fonti, tempi, tool e autorizzazioni; niente esecuzione arbitraria."],
   ["Studio giapponese / Tobira","Da progettare","Schema dedicato a grammatica, lessico, frasi, pagine e progressi; versione da definire."],
   ["Ripristino completo","Da collaudare","Verificare reinstallazione su Mac pulito, inventario, modelli e backup; segregare credenziali."]
@@ -75,6 +77,8 @@ const YUKI_GUIDE={
   ]},
   {name:"Voce, testo e calcoli",items:[
    ["Parla (microfono)","Prompt Yuki","", "Premi Invio a prompt vuoto, parla e premi ancora Invio per terminare la registrazione."],
+   ["Dettatura web","Chat","","Premi Microfono, autorizza il browser, parla, poi Trascrivi. Il testo è aggiunto alla bozza: correggilo e premi Invia. TinyASR locale, lingua italiana; massimo 60 secondi."],
+   ["Annulla dettatura","Chat","","Scarta la registrazione o la trascrizione locale. Il server può terminare la trascrizione già in corso; nessun invio automatico. Serve localhost o HTTPS LAN attendibile."],
    ["Domanda scritta","Prompt Yuki","Qual è la capitale del Giappone?","Scrivi direttamente una domanda e premi Invio."],
    ["Sara","Prompt Yuki","/sara","Seleziona Sara, voce Kokoro residente."],
    ["Alice","Prompt Yuki","/alice","Seleziona la voce macOS Alice."],
@@ -106,6 +110,7 @@ const YUKI_GUIDE={
   ]},
   {name:"Allegati e OCR",items:[
    ["Allega","Chat","", "Scegli, trascina o incolla una sola immagine o documento. Immagini 4 MiB; documenti 10 MiB."],
+   ["OCR rapido","Chat","","Allega un file, scegli JA (default), Auto, IT o EN, premi OCR per preparare il comando e poi Invia. La bozza non OCR è conservata."],
    ["OCR automatico","Chat","/ocr","Allega il file e invia: estrazione diretta senza Qwen; OCR Apple Vision se disponibile. Lingue giapponese, italiano e inglese."],
    ["OCR giapponese","Chat","/ocr ja","Allega una foto, screenshot o PDF. Il testo riconosciuto può contenere errori."],
    ["OCR italiano","Chat","/ocr it","Forza italiano per le pagine o immagini elaborate da Apple Vision."],

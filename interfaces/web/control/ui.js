@@ -1,5 +1,5 @@
 "use strict";
-const FRONTEND_VERSION="0.7.4";
+const FRONTEND_VERSION="0.7.5";
 const $=id=>document.getElementById(id);
 const set=(id,v)=>{ $(id).textContent=v; };
 const finite=v=>typeof v==="number"&&Number.isFinite(v);

@@ -1,0 +1,65 @@
+YUKIKOE 0.7.5 — Microfono nella Chat e OCR rapido
+Data: 1 gennaio 2027
+
+NOVITÀ
+- Microfono browser su azione esplicita, senza ascolto permanente.
+- Trascrizione TinyASR sul Mac (modello en-es-it-pt, lingua italiana).
+  Audio WAV PCM16 mono 16 kHz, durata 0,3–60 s.
+- Bozza modificabile prima dell'invio; nessuna domanda inviata automaticamente.
+- Annullamento, limite automatico, rilascio microfono; nessun archivio audio.
+- Tasto OCR accanto ai comandi della Chat: JA predefinito, Auto, IT, EN.
+- Wiki, roadmap, versione Control Center e Chat aggiornate.
+Nessun nuovo modello, dipendenza Python o migrazione SQLite da 0.7.4.
+
+USO
+Avviare Bionic e Yukikoe normalmente. In Chat premere Microfono, consentire
+l'accesso, parlare e premere Trascrivi. Dopo 60 s la trascrizione parte
+automaticamente senza inviare il messaggio. Controllare il testo, correggere
+gli eventuali errori e premere Invia; Annulla scarta il risultato.
+Allegare una foto o documento, selezionare la lingua OCR, premere OCR e poi
+Invia. La bozza non OCR non viene sovrascritta. Per OCR immagini/scansioni
+rimane necessario il helper Apple Vision opzionale della 0.7.4.
+Serve un browser recente con AudioWorklet, da localhost o LAN HTTPS con
+certificato attendibile. Verificare i permessi microfono sul client.
+Non aggirare gli avvisi TLS. Mai esporre le porte del Mac su Internet.
+
+PRIVACY E LIMITI
+Trascrizione via /api/transcribe con i controlli Chat e il gate condiviso.
+L'audio viene elaborato in un file temporaneo privato sul Mac, eliminato
+al termine; in caso di crash può restare fino alla pulizia al riavvio.
+Non entra negli archivi SQLite/TXT. Il testo segue la policy della Chat
+solo dopo l'invio esplicito. Annullare la trascrizione nel browser non
+garantisce arresto immediato sul server (timeout ASR 90 s).
+Nessuna garanzia di cancellazione forense, assenza di cache o swap.
+Il riconoscimento attuale è impostato su italiano; altre lingue non
+sono collaudate come modalità ASR. OCR può essere impreciso.
+Le funzioni voce console, TTS, allegati e ricerca rimangono invariate.
+
+AGGIORNAMENTO
+Arrestare Yukikoe. Conservare una copia privata dei dati e codice precedente.
+Per aggiornamento da 0.7.4 lo schema memoria resta 3; da 0.7.3 leggere
+prima le istruzioni di migrazione in Leggimi 0.7.4.txt.
+Non reinstallare ambienti già funzionanti e non modificare password o
+certificati. Ricaricare le pagine del browser dopo l'aggiornamento.
+
+COLLAUDO
+  python -m unittest discover -s tests -v
+  node --test tests/test_chat_ui.js tests/test_audio_dsp.mjs tests/test_audio_recorder.mjs
+Node 22+ è facoltativo per i test, non necessario per l'uso.
+  python yuki_tools.py verify
+Per verificare OCR nativo, dopo aver compilato il helper:
+  YUKI_NATIVE_OCR_TEST=1 python -m unittest tests.test_ocr.NativeOCR -v
+Test di regressione con fixture sintetiche; test browser Playwright
+facoltativi. Il collaudo Mac dell'interfaccia è stato riferito positivo:
+registrazioni, annullamento, rilascio e limite 60 s, OCR rapido.
+Un controllo dopo cinque registrazioni e una normale risposta ha mostrato
+swap invariato e una crescita contenuta dell'RSS dei processi Python;
+non è un benchmark isolato né esclude perdite di memoria di lunga durata.
+
+PROSSIMI PASSI (pianificati)
+Usare Yukikoe nella vita quotidiana e raccogliere esigenze concrete.
+0.7.6: integrazione e collaudo meteo e motore lessicale giapponese.
+0.8.0: agenti dedicati, tra cui studio giapponese e Tobira.
+In parallelo: valutare PWA e prototipo Android indipendente con API
+simulate. Nessun client Android o accesso remoto fuori LAN incluso.
+Vedi ROADMAP.md, docs/INSTALL.md, SECURITY.md, CHANGELOG.md.

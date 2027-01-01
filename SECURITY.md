@@ -62,6 +62,27 @@ but browser, OS and inference-server caches or logs are outside its control.
 The compiled OCR helper, databases, backups and private inventories must
 never be committed.
 
+## Browser microphone and transcription (0.7.5)
+
+The browser requests permission only after a user action, using a secure
+context (loopback or LAN HTTPS with a trusted certificate). AudioWorklet
+captures in memory; no always-on listening. Stop/cancel and page visibility
+changes release the microphone, including late permission responses.
+The 60-second limit triggers transcription, never automatic message sending.
+
+POST /api/transcribe uses the existing Chat Host, Origin, token, LAN
+authentication and subnet restrictions. Canonical PCM16 mono WAV at 16 kHz
+only, 0.3–60 seconds (maximum 1,920,044 bytes); upload timeout 15 seconds,
+TinyASR timeout 90 seconds; shared gate prevents overlapping server work.
+The command uses existing TinyASR with --offline, not an OS network sandbox.
+A temporary WAV is written in a private directory (0700; file 0600) and
+removed after the call, including handled errors; abandoned recording
+directories are cleaned at startup. No forensic deletion guarantee.
+Audio is not archived, and the transcript is not saved or sent to inference
+until a user explicitly sends the edited draft. Cancelling an in-flight
+upload/transcription discards the response locally; server ASR may finish
+or time out before the gate is free. Browser/OS caches are not controlled.
+
 ## Reporting vulnerabilities
 
 Never post exploitable details, secrets, database contents or personal

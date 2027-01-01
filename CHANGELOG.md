@@ -1,5 +1,19 @@
 # Yukikoe changelog
 
+## 0.7.5 — 2027-01-01
+
+- Explicit browser microphone recording via AudioWorklet; local mono PCM16
+  16 kHz WAV, 0.3–60 seconds, cancellation and automatic microphone release.
+- Authenticated, bounded Chat transcription endpoint using existing offline
+  TinyASR (Italian). No automatic inference, audio archive or message send.
+- Editable transcript appended to the draft; automatic transcription at
+  the 60-second limit. Navigation or hidden page cancels active recording.
+- Quick OCR command with Japanese default and Auto/IT/EN language choices.
+- Automated API, audio DSP, recorder and browser-client regression tests;
+  unchanged database schema, Python runtime dependencies and CLI.
+- Trusted LAN HTTPS or loopback required for browser microphone access.
+  Weather, Japanese study engine and mobile clients remain planned.
+
 ## 0.7.4 — 2026-12-31
 
 - Local image attachments (PNG, JPEG, WebP) with normalization, metadata

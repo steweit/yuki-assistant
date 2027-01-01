@@ -1,4 +1,4 @@
-ARCHITETTURA YUKIKOE 0.7.4
+ARCHITETTURA YUKIKOE 0.7.5
 Il nome pubblico è Yukikoe; Yuki resta il nome conversazionale e il
 prefisso tecnico storico. Nessun cambio a CLI, API, credenziali, var.
 ambiente o percorsi dati; lo schema memoria si evolve con migrazioni.
@@ -66,3 +66,16 @@ Migrazione additiva e ricostruzione transazionale della tabella, backup
 privati comprensivi di BLOB. Downgrade solo da copia pre-migrazione.
 Chat usa un allegato per turno; upload, recupero e inferenza condividono
 il gate. L'OCR non è una verifica di attendibilità del contenuto.
+
+0.7.5: interfaces/web/chat/browser_audio_recorder.mjs + audio_worklet.js
+acquisiscono audio solo su azione utente; audio_dsp.mjs produce WAV
+PCM16 mono 16 kHz. chat_voice.mjs carica il registratore, chat.js gestisce
+la dettatura, la bozza, annullamento e selettore OCR. POST /api/transcribe
+in interfaces/chat.py usa autorizzazione Chat, gate condiviso e timeout.
+app/audio_input.py verifica WAV e invoca TinyASR --offline, lingua it,
+con file temporaneo privato e rimozione a fine richiesta.
+Nessuna inferenza, TTS, scrittura in archivio o invio automatico da questo
+endpoint. Il testo arriva al client e l'invio esplicito segue il normale
+routing. Schema SQLite invariato. Il browser richiede un contesto sicuro.
+Il futuro client Android/PWA riutilizzerà API e policy del Mac; non sono
+ancora implementati client nativi, API mobili stabili o accesso extra-LAN.

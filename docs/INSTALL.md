@@ -19,6 +19,8 @@ for compatibility with earlier releases. Version 0.7.4 adds optional image
 and document dependencies and migrates memory schema 1 → 2 → 3 at first
 archive startup. Stop Yukikoe and take a verified private data backup before
 upgrading. Do not open the migrated database with the 0.7.3 code.
+Version 0.7.5 adds browser dictation using the existing TinyASR dependency;
+no new database migration or Python packages are needed from 0.7.4.
 
 ## Manual preparation (reference workflow)
 
@@ -88,6 +90,26 @@ Pillow and reportlab. See the [Italian release notes](../Leggimi%200.7.4.txt).
 After updating and checking dependencies, refresh the private environment
 inventory with `python yuki_tools.py inventory` while Yukikoe is stopped.
 Never publish the inventory.
+
+## Browser microphone (0.7.5)
+
+Use a recent browser with AudioWorklet and getUserMedia. Open the Chat on
+localhost/loopback or via LAN HTTPS with a certificate trusted by the
+client. Grant microphone permission to the browser on that device.
+No browser extension, Node runtime or extra speech model is required.
+TinyASR is called on the Mac with the existing offline Italian setting.
+Record, select Trascrivi, review the draft, then send explicitly.
+For a permission error, check browser and OS permissions and certificate
+trust; do not bypass TLS warnings. Click Annulla to discard a recording.
+The OCR shortcut prepares a command; it still needs an attachment and Send.
+
+Optional JS tests, with Node.js 22+ already available:
+
+```bash
+node --test tests/test_chat_ui.js tests/test_audio_dsp.mjs tests/test_audio_recorder.mjs
+```
+
+See [0.7.5 release notes](../Leggimi%200.7.5.txt).
 
 ## Configuration
 

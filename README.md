@@ -3,7 +3,7 @@
 **A local-first personal AI assistant for macOS.** Voice, chat, persistent memory,
 deterministic tools and system monitoring — with a replaceable inference backend.
 
-**Status:** experimental, in active development · version **0.7.4**.
+**Status:** experimental, in active development · version **0.7.5**.
 
 Formerly published as Yuki Assistant. Yukikoe is the project name; Yuki remains
 the assistant's conversational name and the internal technical prefix. Existing
@@ -27,8 +27,12 @@ user's memory or collection.
   pasted screenshots, archived previews and downloads. Local multimodal
   inference for images, bounded local document extraction, optional native
   Apple Vision OCR (including selected scanned PDF pages). Use `/ocr ja`
-  for direct Japanese transcription without inference. Microphone input
-  in the browser is not yet implemented.
+  for direct Japanese transcription without inference. The OCR shortcut
+  prepares the command with Japanese selected by default.
+- **Browser dictation:** explicit microphone recording (up to 60 s), local
+  TinyASR transcription, editable draft before sending, cancellation and
+  microphone release. No always-on listening; requires a secure browser
+  context (loopback or trusted LAN HTTPS). Current ASR language: Italian.
 - **Voice console:** offline speech recognition with TinyASR; Kokoro speech
   synthesis for Italian, English and Japanese; interruptible responses.
 - **Memory:** SQLite plus original text transcripts, personal facts and decisions.
@@ -72,9 +76,11 @@ installation uses an independently running Bionic server with a compatible
 local chat-completions API. A model, audio dependencies and model caches must be
 installed separately. They are **not** bundled with this repository.
 
-Existing 0.7.3 users: back up private data with Yukikoe stopped before the
-first 0.7.4 startup; memory schema migrates from 1 to 3. See
-[release notes](Leggimi%200.7.4.txt) and [installation and requirements](docs/INSTALL.md). The existing installer
+Existing 0.7.4 users: stop Yukikoe before updating and keep a verified private
+backup. The 0.7.5 release uses the same memory schema and dependencies.
+Users upgrading directly from 0.7.3 must first account for the 0.7.4 migration
+from schema 1 to 3. See [0.7.5 release notes](Leggimi%200.7.5.txt),
+[0.7.4 migration notes](Leggimi%200.7.4.txt) and [installation and requirements](docs/INSTALL.md). The existing installer
 recreates a previously captured environment; a fully automated clean install
 for new users is still planned.
 
@@ -98,6 +104,8 @@ See the included Italian documentation for importing your own data.
 
 ```bash
 python -m unittest discover -s tests -v
+# Optional, with Node.js 22+ installed:
+node --test tests/test_chat_ui.js tests/test_audio_dsp.mjs tests/test_audio_recorder.mjs
 ```
 
 Automated regression tests use simulated inference/audio; they do not benchmark
@@ -124,9 +132,13 @@ to external services; a remote inference API can receive conversation context.
 Attachment inference is restricted to a loopback endpoint. Archived images
 are normalized and documents are retained as original bytes in SQLite;
 temporary attachments are not archived by Yukikoe. OCR and extractors may
-be inaccurate or incomplete. Local-first does not imply encryption at rest
+be inaccurate or incomplete. Browser audio is uploaded only to Yukikoe,
+processed in a private temporary file and not archived; review the transcript
+before explicitly sending it. Local-first does not imply encryption at rest
 or zero network traffic.
 See [security policy and limitations](SECURITY.md).
+
+Screenshots captured before the rename may still show the previous Yuki label.
 
 ## Roadmap and documentation
 
@@ -140,6 +152,7 @@ See [security policy and limitations](SECURITY.md).
 
 The project's original source code is available under the [MIT License](LICENSE).
 External engines, models, voices and dependencies retain their own licenses.
+See also the [browser audio module license](docs/LICENSE_browser_audio.txt).
 No personal databases, pretrained model weights or third-party recordings are
 distributed with this project.
 

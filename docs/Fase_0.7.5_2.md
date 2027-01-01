@@ -1,5 +1,8 @@
 # Yukikoe 0.7.5 — fase 2: dettatura web e OCR rapido
 
+Nota storica: checkpoint precedente alla release. Per la versione finale
+seguire Leggimi 0.7.5.txt e docs/INSTALL.md.
+
 Prerequisito: fase 1B (backend POST /api/transcribe) funzionante. VERSION resta
 0.7.4 fino alla chiusura della release. Non installa altri modelli o servizi.
 
