@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Yukikoe Chat</title><link rel="stylesheet" href="/chat.css"><script defer src="/chat.js"></script>
+<title>Yukikoe Chat</title><link rel="stylesheet" href="/chat.css"><script defer src="/chat.js"></script><script type="module" src="/chat_voice.mjs"></script>
 </head>
 <body>
 <div class="layout">
@@ -41,7 +41,8 @@
     <input id="attachment-input" type="file" accept=".png,.jpg,.jpeg,.webp,.pdf,.docx,.xlsx,.csv,.txt,.text,.md,.markdown,.json" hidden>
     <div id="attachment-preview" class="attachment-preview" hidden></div>
     <p id="attachment-error" class="attachment-error" role="alert" hidden></p>
-    <textarea id="message" rows="2" placeholder="Scrivi un messaggio a Yuki…" maxlength="12000" aria-label="Messaggio"></textarea><div class="composer-bottom"><button id="attach" type="button" class="subtle attach-button" aria-label="Allega immagine o documento" title="Una immagine (4 MiB) o un documento (10 MiB)">＋ Allega</button><span>Invio per inviare · /ocr per trascrivere un allegato</span><button id="stop" type="button" class="subtle" hidden>■ Interrompi</button><button type="submit" id="send" class="primary send">Invia <span>↑</span></button></div></form>
+    <p id="voice-feedback" class="voice-feedback" role="status" hidden></p>
+    <textarea id="message" rows="2" placeholder="Scrivi un messaggio a Yuki…" maxlength="12000" aria-label="Messaggio"></textarea><div class="composer-bottom"><button id="attach" type="button" class="subtle attach-button" aria-label="Allega immagine o documento" title="Una immagine (4 MiB) o un documento (10 MiB)">＋ Allega</button><button id="record" type="button" class="subtle" disabled title="Detta un messaggio (massimo 60 secondi)">Microfono</button><button id="record-stop" type="button" class="primary" hidden>Trascrivi</button><button id="record-cancel" type="button" class="subtle" hidden>Annulla</button><div class="ocr-controls"><label for="ocr-language" class="sr-only">Lingua OCR</label><select id="ocr-language" aria-label="Lingua OCR"><option value="ja" selected>JA</option><option value="auto">Auto</option><option value="it">IT</option><option value="en">EN</option></select><button id="ocr-quick" type="button" class="subtle" disabled title="Prepara il comando OCR per l’allegato">OCR</button></div><span>Invio per inviare</span><button id="stop" type="button" class="subtle" hidden>■ Interrompi</button><button type="submit" id="send" class="primary send">Invia <span>↑</span></button></div></form>
   <div class="footnote">Yuki può commettere errori. Le informazioni importanti vanno verificate.</div>
 </div>
 </main></div>

@@ -32,7 +32,7 @@ from app.lan import PRIVATE, is_private
 from config.settings import MODEL, API_URL
 ROOT=PROJECT_ROOT/"interfaces/web/chat"
 CONFIG=Path.home()/".yuki_chat"/"auth.json"
-ASSETS={"/":("index.html","text/html; charset=utf-8"),"/chat.css":("chat.css","text/css; charset=utf-8"),"/chat.js":("chat.js","application/javascript; charset=utf-8")}
+ASSETS={"/":("index.html","text/html; charset=utf-8"),"/chat.css":("chat.css","text/css; charset=utf-8"),"/chat.js":("chat.js","application/javascript; charset=utf-8"), **{"/"+name:(name,"application/javascript; charset=utf-8") for name in ("chat_voice.mjs","browser_audio_recorder.mjs","audio_dsp.mjs","audio_worklet.js")}}
 PROFILES=("rapid","balanced","deep")
 VOICES=("sara","alice","silenziosa")
 MAX_BODY=100_000

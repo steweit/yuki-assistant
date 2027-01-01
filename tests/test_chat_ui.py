@@ -24,7 +24,7 @@ class BrowserChat(unittest.TestCase):
         self.addCleanup(test_chat.TestChat.tearDown,self)
         self.pw=sync_playwright().start()
         self.addCleanup(self.pw.stop)
-        options={"headless":True}
+        options={"headless":True,"args":["--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream"]}
         if os.environ.get("YUKI_CHROMIUM"):options["executable_path"]=os.environ["YUKI_CHROMIUM"]
         self.browser=self.pw.chromium.launch(**options)
         self.addCleanup(self.browser.close)
@@ -124,6 +124,49 @@ class BrowserChat(unittest.TestCase):
         self.assertEqual(p.locator(".message").count(),0)
         self.assertEqual(self.seen,[])
 
+    def test_voice_capture_and_ocr_button(self):
+        from unittest.mock import patch
+        from app.audio_input import validate_wav
+        p=self.page
+        p.add_init_script("""window.testStreams=[];
+        const original=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+        navigator.mediaDevices.getUserMedia=async (...args)=>{
+          const stream=await original(...args);window.testStreams.push(stream);return stream;
+        };""")
+        p.reload()
+        p.wait_for_function("!document.querySelector('#record').disabled")
+        p.fill("#message","Bozza")
+        calls=[]
+        def fake_transcribe(wav,root):
+            duration=validate_wav(wav)
+            calls.append(duration)
+            return {"text":"prova vocale","duration_ms":1000,"elapsed_ms":1}
+        with patch("app.audio_input.transcribe",side_effect=fake_transcribe):
+            p.click("#record")
+            p.locator("#record-stop").wait_for()
+            p.wait_for_timeout(1200)
+            p.click("#record-stop")
+            p.wait_for_function("document.querySelector('#message').value==='Bozza prova vocale'")
+            p.wait_for_function("window.testStreams.every(s=>s.getTracks().every(t=>t.readyState==='ended'))")
+            self.assertEqual(len(calls),1)
+            p.click("#record")
+            p.locator("#record-stop").wait_for()
+            p.click("#record-cancel")
+            p.wait_for_function("window.testStreams.length===2 && window.testStreams.every(s=>s.getTracks().every(t=>t.readyState==='ended'))")
+            self.assertEqual(len(calls),1)
+            self.assertEqual(p.locator("#message").input_value(),"Bozza prova vocale")
+        self.assertEqual(self.seen,[])
+        self.assertFalse(self.errors,self.errors)
+        self.choose("prova.png",self.png(),"image/png")
+        p.click("#ocr-quick")
+        self.assertEqual(p.locator("#message").input_value(),"Bozza prova vocale")
+        p.fill("#message","")
+        p.click("#ocr-quick")
+        self.assertEqual(p.locator("#message").input_value(),"/ocr ja")
+        p.select_option("#ocr-language","en")
+        self.assertEqual(p.locator("#message").input_value(),"/ocr en")
+        self.assertEqual(self.seen,[])
+
     def test_pending_focus_history(self):
         p=self.page
         ev=self.send_api("messaggio da trovare",temporary=False)
@@ -173,3 +216,9 @@ class AttachmentAPI(unittest.TestCase):
         self.assertNotIn("unsafe-inline",csp)
         self.assertIn('id="attachment-input"',page)
         self.assertIn('id="attachment-preview"',page)
+        self.assertIn('id="record"',page)
+        self.assertIn('id="ocr-quick"',page)
+        for name in ("chat_voice.mjs","browser_audio_recorder.mjs","audio_dsp.mjs","audio_worklet.js"):
+            with urllib.request.urlopen(self.base+"/"+name) as r:
+                self.assertEqual(r.headers.get_content_type(),"application/javascript")
+                self.assertTrue(r.read())

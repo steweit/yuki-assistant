@@ -127,7 +127,7 @@ function fullClient(reject=false){
     {type:"delta",text:"OK"},{type:"metrics",elapsed:1,first:.5,state:"complete"},{type:"done",state:"complete"}];
   return {ok:true,body:new ReadableStream({start(c){c.enqueue(new TextEncoder().encode(ev.map(x=>JSON.stringify(x)).join("\n")+"\n"));c.close()}})}
  };
- const ctx=vm.createContext({document,fetch,File,Blob,FileReader:Reader,AbortController,DOMException,URL,crypto,TextDecoder,TextEncoder,ReadableStream,Uint8Array,DataView,setTimeout,console});
+ const ctx=vm.createContext({document,fetch,File,Blob,FileReader:Reader,AbortController,DOMException,URL,crypto,TextDecoder,TextEncoder,ReadableStream,Uint8Array,DataView,setTimeout,clearTimeout,window:{addEventListener(){}},console});
  vm.runInContext(source,ctx);
  return {ctx,run:expr=>vm.runInContext(expr,ctx),$,requests};
 }
@@ -160,4 +160,42 @@ test("full client: archival metadata creates download card, HTTP 400 restores dr
  assert.equal(y.run("pendingAttachment.meta.name"),"test.txt");
  assert.equal(y.$("attachment-error").textContent,"File non valido");
  assert.equal(y.$("thread").querySelectorAll(".message").length,0);
+});
+function mockRecorder(x){
+ class Recorder{
+  static checkSupport(){return {supported:true,hasAudioWorklet:true}}
+  constructor(options){this.options=options;this.disposed=false}
+  async start(){this.options.onStateChange("recording","requesting_permission")}
+  async stop(){return {wavBlob:new Blob([new Uint8Array(10000)],{type:"audio/wav"})}}
+  async dispose(){this.disposed=true}
+ }
+ x.ctx.window.installVoiceRecorder(Recorder);
+}
+test("dictation appends draft, locks navigation, never sends and can repeat",async()=>{
+ const x=fullClient();await new Promise(r=>setImmediate(r));mockRecorder(x);
+ let uploads=0;x.ctx.fetch=async(url,opt)=>{assert.equal(url,"/api/transcribe");assert.equal(opt.headers["Content-Type"],"audio/wav");assert.equal(opt.headers["X-Yuki-Token"],"t");assert.equal(opt.body.size,10000);uploads++;return {ok:true,json:async()=>({text:"dettato"})}};
+ x.$("message").value="Bozza";await x.run("startVoice()");
+ assert.equal(x.$("new").disabled,true);assert.equal(x.$("stop").hidden,true);
+ await x.run("finishVoice()");assert.equal(x.$("message").value,"Bozza dettato");assert.equal(x.requests.length,0);
+ await x.run("startVoice()");await x.run("finishVoice()");assert.equal(uploads,2);assert.equal(x.$("message").value,"Bozza dettato dettato");
+});
+test("cancellation invalidates in-flight transcription, even if a new job starts",async()=>{
+ const x=fullClient();await new Promise(r=>setImmediate(r));mockRecorder(x);
+ let resolve; x.ctx.fetch=()=>new Promise(r=>resolve=r);
+ x.$("message").value="Bozza";await x.run("startVoice()");const pending=x.run("finishVoice()");
+ await new Promise(r=>setImmediate(r));x.run("cancelVoice()");await x.run("startVoice()");
+ resolve({ok:true,json:async()=>({text:"vecchio"})});await pending;
+ assert.equal(x.$("message").value,"Bozza");assert.equal(x.run("voiceJob.phase"),"recording");
+ x.run("cancelVoice()");assert.equal(x.$("new").disabled,false);
+});
+test("automatic end goes through local transcription; OCR defaults to Japanese and preserves draft",async()=>{
+ const x=fullClient();await new Promise(r=>setImmediate(r));mockRecorder(x);
+ x.ctx.fetch=async()=>({ok:true,json:async()=>({text:"test"})});
+ await x.run("startVoice()");x.run("voiceJob.recorder.options.onMaxDuration()");
+ await new Promise(r=>setImmediate(r));assert.equal(x.$("message").value,"test");
+ x.ctx.file=new File(["abc"],"test.txt");x.run("selectFiles([file])");
+ x.$("ocr-language").value="ja";x.run("prepareOCR()");assert.equal(x.$("message").value,"test");
+ x.$("message").value="";x.run("prepareOCR()");assert.equal(x.$("message").value,"/ocr ja");
+ x.$("ocr-language").value="en";x.run("prepareOCR()");assert.equal(x.$("message").value,"/ocr en");
+ assert.equal(x.requests.length,0);
 });

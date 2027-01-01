@@ -108,3 +108,11 @@
 !/scripts/check_audio_chat.py
 !/tests/test_audio_input.py
 !/docs/Fase_0.7.5_1B.md
+!/interfaces/web/chat/audio_dsp.mjs
+!/interfaces/web/chat/audio_worklet.js
+!/interfaces/web/chat/browser_audio_recorder.mjs
+!/interfaces/web/chat/chat_voice.mjs
+!/docs/LICENSE_browser_audio.txt
+!/docs/Fase_0.7.5_2.md
+!/tests/test_audio_dsp.mjs
+!/tests/test_audio_recorder.mjs

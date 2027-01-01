@@ -23,3 +23,6 @@
 .user .user-text:empty+.attachment-card{margin-top:0}
 .attachment-image{display:block;width:auto;max-width:100%;max-height:300px;object-fit:contain;border-radius:6px;align-self:start;background:#0b111c}
 @media(max-width:700px){.composer-bottom .attach-button{margin-right:auto}.attachment-thumb{width:44px;height:44px}.attachment-image{max-height:220px}.user .bubble{max-width:94%}.attachment-card{padding:7px}.attachment-name{font-size:12px}}
+
+/* Composer voice and OCR controls */
+.composer-bottom{flex-wrap:wrap}.composer-bottom .attach-button{margin-right:0}.ocr-controls{display:flex;align-items:center;gap:4px}.ocr-controls select{width:auto;padding:7px 5px}.voice-feedback{font-size:12px;margin:4px 8px;color:#8edbd2;overflow-wrap:anywhere}.voice-feedback.error{color:#f1a4a4}.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap} .composer-bottom #send{margin-left:auto}

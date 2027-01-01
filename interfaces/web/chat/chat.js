@@ -20,6 +20,7 @@ function syncAttachmentControls(){
  const remove=$("attachment-preview").querySelector("button");
  if(remove)remove.disabled=!enabled;
  if(!enabled){dragDepth=0;composer.classList.remove("drag-over")}
+ if(typeof syncVoiceControls==="function")syncVoiceControls();
 }
 function fileMeta(file){
  const name=file.name.trim().normalize("NFC");
@@ -193,20 +194,20 @@ $("message").addEventListener("paste",e=>{
 
 function status(text,kind=""){const n=$("status");n.className="status "+kind;n.replaceChildren(el("i"),document.createTextNode(text))}
 function scroll(){thread.scrollTop=thread.scrollHeight}
-function disable(v){busy=v;for(const id of ["profile","voice","reasoning","temporary","new","message","send","search-all","find-current","latest"])$(id).disabled=v;$( "message").disabled=v||focusedHistory;$( "send").disabled=v||focusedHistory;$( "stop").hidden=!v;$( "rename").disabled=v||!sid||temporary;$( "delete-current").disabled=v||(!sid&&!thread.querySelector(".message"));syncAttachmentControls();for(const b of thread.querySelectorAll(".attachment-actions button"))b.disabled=v;renderSessions()}
+function disable(v){busy=v;for(const id of ["profile","voice","reasoning","temporary","new","message","send","search-all","find-current","latest"])$(id).disabled=v;$( "message").disabled=v||focusedHistory;$( "send").disabled=v||focusedHistory;$( "stop").hidden=!v||!!voiceJob;$( "rename").disabled=v||!sid||temporary;$( "delete-current").disabled=v||(!sid&&!thread.querySelector(".message"));syncAttachmentControls();for(const b of thread.querySelectorAll(".attachment-actions button"))b.disabled=v;renderSessions()}
 async function api(url,obj){const options=obj===undefined?{}:{method:"POST",headers:{"Content-Type":"application/json","X-Yuki-Token":token},body:JSON.stringify(obj)};const r=await fetch(url,options);if(!r.ok){let msg="Errore HTTP "+r.status;try{msg=(await r.json()).error||msg}catch{}throw Error(msg)}return r.json()}
 function updateSettings(){temporary=$("temporary").checked;$("mode-note").textContent=temporary?"◈ Temporanea · messaggi solo in memoria, non in SQLite né TXT.":"◈ Archiviata · salvataggio locale SQLite e TXT.";$("reasoning").parentElement.querySelector("small").textContent=$("reasoning").checked?"Attivato":"Disattivato"}
 function renderSessions(){const filter=$("filter").value.trim().toLowerCase();const items=sessions.filter(s=>s.title.toLowerCase().includes(filter));const h=$("history");h.replaceChildren();if(!items.length)h.append(el("p","empty",filter?"Nessun risultato":"Nessuna conversazione archiviata."));for(const s of items){const row=el("div","session-row"),b=el("button",s.id===sid&&!temporary?"active":"",""+s.title),menu=el("button","session-menu","⋯");b.disabled=busy;b.append(el("span","date",String(s.local_date||"").slice(0,10)+(s.important?" · Protetta":"")));b.addEventListener("click",()=>loadSession(s));menu.disabled=busy;menu.setAttribute("aria-label","Azioni: "+s.title);menu.addEventListener("click",()=>{menuSession=s;$("session-dialog-title").textContent=s.title;$("session-dialog").showModal()});row.append(b,menu);h.append(row)}}
 async function refresh(){try{sessions=await api("/api/sessions");renderSessions()}catch(e){status(e.message,"error")}}
 const welcome=$("welcome");
-function reset(){clearAttachmentView();$("message").value="";focusedHistory=false;$("focus-bar").hidden=true;clearAudio();thread.replaceChildren(welcome);welcome.hidden=false;pairs=[];sid=null;$("chat-title").textContent=temporary?"Conversazione temporanea":"Nuova conversazione";$("metrics").hidden=true;$("rename").disabled=true;$("delete-current").disabled=true;$("message").disabled=busy;$("send").disabled=busy;syncAttachmentControls();renderSessions()}
+function reset(){if(voiceJob)cancelVoice();voiceFeedback();clearAttachmentView();$("message").value="";focusedHistory=false;$("focus-bar").hidden=true;clearAudio();thread.replaceChildren(welcome);welcome.hidden=false;pairs=[];sid=null;$("chat-title").textContent=temporary?"Conversazione temporanea":"Nuova conversazione";$("metrics").hidden=true;$("rename").disabled=true;$("delete-current").disabled=true;$("message").disabled=busy;$("send").disabled=busy;syncAttachmentControls();renderSessions()}
 function inline(parent,txt){const parts=txt.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);for(const p of parts){if(p.startsWith("**")&&p.endsWith("**"))parent.append(el("strong","",p.slice(2,-2)));else if(p.startsWith("`")&&p.endsWith("`"))parent.append(el("code","",p.slice(1,-1)));else parent.append(document.createTextNode(p))}}
 function renderText(node,text){node.replaceChildren();const lines=text.split("\n");let list=null;let i=0;
 while(i<lines.length){const line=lines[i];if(line.startsWith("\x60\x60\x60")){const code=[];i++;while(i<lines.length&&!lines[i].startsWith("\x60\x60\x60"))code.push(lines[i++]);if(i<lines.length)i++;const pre=el("pre");pre.append(el("code","",code.join("\n")));node.append(pre);list=null;continue}
 if(line.includes("|")&&i+1<lines.length&&/^\s*\|?\s*:?-{3,}/.test(lines[i+1])&&lines[i+1].includes("|")){const wrap=el("div","table-scroll"),table=el("table"),thead=el("thead"),tr=el("tr");const cells=x=>x.trim().replace(/^\||\|$/g,"").split("|").map(x=>x.trim());for(const c of cells(line)){const th=el("th");inline(th,c);tr.append(th)}thead.append(tr);table.append(thead);i+=2;const tb=el("tbody");while(i<lines.length&&lines[i].includes("|")&&lines[i].trim()){const row=el("tr");for(const c of cells(lines[i++])){const td=el("td");inline(td,c);row.append(td)}tb.append(row)}table.append(tb);wrap.append(table);node.append(wrap);list=null;continue}
 const m=line.match(/^\s*(?:([-*])|(\d+)\.)\s+(.+)/);if(m){const type=m[1]?"ul":"ol";if(!list||list.tagName.toLowerCase()!==type){list=el(type);node.append(list)}const li=el("li");inline(li,m[3]);list.append(li)}else{list=null;if(line.trim()){const head=line.match(/^#{1,3}\s+(.+)/);const p=el(head?"h3":"p");inline(p,head?head[1]:line);node.append(p)}}i++}}
 function addMessage(role,text=""){welcome.hidden=true;const row=el("article","message "+role),bubble=el("div","bubble");let content=bubble,meta=null,copy=null;if(role==="assistant"){row.append(el("div","avatar","✳"));bubble.append(el("div","author","YUKI"));content=el("div","content");bubble.append(content);meta=el("div","message-meta");copy=el("button","copy","Copia");copy.type="button";meta.append(copy);bubble.append(meta);copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(content.dataset.raw||"");copy.textContent="Copiato";setTimeout(()=>copy.textContent="Copia",1200)}catch{copy.textContent="Copia non disponibile"}})}row.append(bubble);thread.append(row);if(role==="user"){content=el("div","user-text",text);bubble.append(content)}else{content.dataset.raw=text;renderText(content,text)}scroll();return {row,content,meta}}
-async function loadSession(s,focus=null,query=""){if(busy)return;try{disable(true);const h=await api("/api/history?id="+encodeURIComponent(s.id)+(focus?"&focus="+encodeURIComponent(focus):""));clearAudio();clearAttachmentView();$("message").value="";thread.replaceChildren(welcome);welcome.hidden=true;pairs=[];temporary=false;$("temporary").checked=false;updateSettings();sid=s.id;focusedHistory=!!h.focused;$("focus-bar").hidden=!focusedHistory;$("chat-title").textContent=s.title;if(h.limited)thread.append(el("p","empty",h.focused?"Finestra attorno al messaggio cercato.":"Visualizzati gli ultimi 200 messaggi. Usa la ricerca per trovare messaggi più vecchi."));let target=null;for(const m of h.messages){const view=addMessage(m.role==="user"?"user":"assistant",m.body);if(m.role==="user")for(const a of m.attachments||[])showArchivedAttachment(view,s.id,a);if(m.role!=="user"&&m.state!=="complete")view.meta.append(el("span","warning",m.state));if(query)highlight(view.content,query);if(m.id===focus)target=view.row}if(target){target.classList.add("search-target");requestAnimationFrame(()=>target.scrollIntoView({block:"center",behavior:"instant"}))}$("metrics").hidden=true;$("sidebar").classList.remove("open");status("Pronta")}catch(e){status(e.message,"error")}finally{disable(false)}}
+async function loadSession(s,focus=null,query=""){if(busy)return;voiceFeedback();try{disable(true);const h=await api("/api/history?id="+encodeURIComponent(s.id)+(focus?"&focus="+encodeURIComponent(focus):""));clearAudio();clearAttachmentView();$("message").value="";thread.replaceChildren(welcome);welcome.hidden=true;pairs=[];temporary=false;$("temporary").checked=false;updateSettings();sid=s.id;focusedHistory=!!h.focused;$("focus-bar").hidden=!focusedHistory;$("chat-title").textContent=s.title;if(h.limited)thread.append(el("p","empty",h.focused?"Finestra attorno al messaggio cercato.":"Visualizzati gli ultimi 200 messaggi. Usa la ricerca per trovare messaggi più vecchi."));let target=null;for(const m of h.messages){const view=addMessage(m.role==="user"?"user":"assistant",m.body);if(m.role==="user")for(const a of m.attachments||[])showArchivedAttachment(view,s.id,a);if(m.role!=="user"&&m.state!=="complete")view.meta.append(el("span","warning",m.state));if(query)highlight(view.content,query);if(m.id===focus)target=view.row}if(target){target.classList.add("search-target");requestAnimationFrame(()=>target.scrollIntoView({block:"center",behavior:"instant"}))}$("metrics").hidden=true;$("sidebar").classList.remove("open");status("Pronta")}catch(e){status(e.message,"error")}finally{disable(false)}}
 function clearAudio(){if(audio){audio.onended=null;audio.onerror=null;audio.pause();audio.src="";audio=null}for(const url of audioQueue)URL.revokeObjectURL(url);audioQueue=[];audioIndex=0;playing=false;streamFinished=false;$("audio-panel").hidden=true;$("audio-status").textContent=""}
 function playNext(){if(audioStopped)return;if(!audioQueue.length||audioIndex>=audioQueue.length){playing=false;audio=null;$("audio-status").textContent=streamFinished?"Fine audio":"In attesa di audio…";return}if(audio)audio.pause();audio=new Audio(audioQueue[audioIndex]);const current=audio;audio.onended=()=>{if(audio!==current||audioStopped)return;audioIndex++;playNext()};audio.onerror=()=>{$("audio-status").textContent="Audio non riproducibile";playing=false};audio.play().then(()=>{if(audio!==current||audioStopped)return;playing=true;$("audio-status").textContent="Riproduzione in corso"}).catch(()=>{playing=false;$("audio-status").textContent="Premi Riproduci"})}
 function queueAudio(data){if(audioStopped)return;const raw=atob(data),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);audioQueue.push(URL.createObjectURL(new Blob([bytes],{type:"audio/wav"})));$("audio-panel").hidden=false;if(!playing&&audioIndex===audioQueue.length-1&&!audio)playNext()}
@@ -223,7 +224,7 @@ function makeRequestId(){
  return h.slice(0,8)+"-"+h.slice(8,12)+"-"+h.slice(12,16)+"-"+h.slice(16,20)+"-"+h.slice(20)
 }
 function showSources(view,sources){const box=el("div","sources");box.append(el("strong","","Fonti consultate"));for(const s of sources){try{const u=new URL(s.url);if(!["http:","https:"].includes(u.protocol))continue;const a=el("a","",s.title||u.hostname);a.href=u.href;a.target="_blank";a.rel="noopener noreferrer";box.append(a)}catch{}}view.content.after(box)}
-async function send(){if(busy||!token||focusedHistory)return;if(attachmentRequest){attachmentError("Attendi il recupero dell’allegato prima di inviare.");return}clearHighlights();attachmentError();const draft=$("message").value.trim(),selected=pendingAttachment;if(!draft&&!selected)return;
+async function send(){if(busy||!token||focusedHistory)return;voiceFeedback();if(attachmentRequest){attachmentError("Attendi il recupero dell’allegato prima di inviare.");return}clearHighlights();attachmentError();const draft=$("message").value.trim(),selected=pendingAttachment;if(!draft&&!selected)return;
 const q=draft||(selected.meta.image?"Descrivi l'immagine allegata.":"Analizza il documento allegato.");clearAudio();audioStopped=false;const currentMode=temporary;const oldSid=sid;rid=makeRequestId();aborter=new AbortController();let answer="",done=false,info=null,accepted=false,rejected=false,localCard=null,requestStarted=false;disable(true);$("message").value="";const user=addMessage("user",q),view=addMessage("assistant");view.content.textContent="…";status("Elaborazione","busy");$("metrics").hidden=true;
 try{
 let attachments=[];
@@ -261,7 +262,7 @@ if(!answer)view.content.textContent=e.name==="AbortError"?"Richiesta interrotta.
 finally{streamFinished=true;rid=null;aborter=null;disable(false);$("message").focus();scroll()}}
 composer.addEventListener("submit",e=>{e.preventDefault();send()});$("message").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});
 $("stop").addEventListener("click",async()=>{if(!rid)return;const id=rid,controller=aborter;status("Arresto richiesto…","busy");audioStopped=true;clearAudio();if(controller)controller.abort();try{await api("/api/stop",{request_id:id})}catch{}});
-$("new").addEventListener("click",()=>{reset();$("sidebar").classList.remove("open");$("message").focus()});$("temporary").addEventListener("change",()=>{updateSettings();reset()});$("reasoning").addEventListener("change",updateSettings);$("filter").addEventListener("input",renderSessions);$("menu").addEventListener("click",()=>$("sidebar").classList.toggle("open"));for(const b of document.querySelectorAll("[data-prompt]"))b.addEventListener("click",()=>{$("message").value=b.dataset.prompt;$("message").focus()});
+$("new").addEventListener("click",()=>{reset();$("sidebar").classList.remove("open");$("message").focus()});$("temporary").addEventListener("change",()=>{updateSettings();reset()});$("reasoning").addEventListener("change",updateSettings);$("filter").addEventListener("input",renderSessions);$("menu").addEventListener("click",()=>$("sidebar").classList.toggle("open"));for(const b of document.querySelectorAll("[data-prompt]"))b.addEventListener("click",()=>{if(busy||focusedHistory)return;$("message").value=b.dataset.prompt;$("message").focus()});
 function currentSession(){return sessions.find(s=>s.id===sid)||{id:sid,title:$("chat-title").textContent}}
 function showRename(s){renameTarget=s;$("rename-input").value=s.title;$("rename-error").textContent="";$("rename-dialog").showModal()}
 $("rename").addEventListener("click",()=>{if(sid&&!temporary)showRename(currentSession())});
@@ -293,4 +294,101 @@ $("search-form").addEventListener("submit",e=>{e.preventDefault();const q=$("sea
 $("search-prev").addEventListener("click",()=>runSearch(Math.max(0,searchPage-30)));
 $("search-next").addEventListener("click",()=>runSearch(searchPage+30));
 async function init(){try{const data=await api("/api/bootstrap");token=data.token;sessions=data.sessions;$("model").textContent=data.model+" · Bionic";updateSettings();reset();disable(false);status("Pronta");$("message").focus()}catch(e){status(e.message,"error");$("send").disabled=true;syncAttachmentControls()}}
+// Voice capture owns a fresh recorder per job. A cancelled job can never write a draft.
+let VoiceRecorder=null,voiceSupport=null,voiceJob=null;
+function voiceFeedback(message="",error=false){
+ const n=$("voice-feedback");n.textContent=message;n.hidden=!message;n.classList.toggle("error",error);
+}
+function syncVoiceControls(){
+ const ready=!!token&&!busy&&!focusedHistory;
+ $("record").disabled=!ready||!voiceSupport?.supported||!voiceSupport?.hasAudioWorklet;
+ $("record").hidden=!!voiceJob;
+ $("record-stop").hidden=voiceJob?.phase!=="recording";
+ $("record-cancel").hidden=!voiceJob;
+ $("ocr-language").disabled=!ready;
+ $("ocr-quick").disabled=!ready||!pendingAttachment;
+}
+window.installVoiceRecorder=Recorder=>{
+ VoiceRecorder=Recorder;voiceSupport=Recorder.checkSupport();
+ if(!voiceSupport.supported||!voiceSupport.hasAudioWorklet)
+  $("record").title=voiceSupport.reason||"AudioWorklet non disponibile. Usa un browser recente.";
+ syncVoiceControls();
+};
+function releaseVoice(job,message,error=false){
+ if(voiceJob!==job)return;
+ voiceJob=null;clearTimeout(job.timer);job.controller?.abort();
+ // dispose releases tracks synchronously before awaiting AudioContext.close().
+ job.recorder?.dispose().catch(()=>{});
+ disable(false);voiceFeedback(message,error);
+ $("message").focus();
+}
+function cancelVoice(message="Registrazione annullata."){
+ const job=voiceJob;if(!job)return;
+ if(job.phase==="transcribing")message="Trascrizione annullata nel browser. Il server potrebbe essere ancora occupato per alcuni secondi.";
+ releaseVoice(job,message);
+}
+async function startVoice(){
+ if(busy||!token||focusedHistory||!VoiceRecorder||!voiceSupport?.supported||!voiceSupport.hasAudioWorklet)return;
+ if(attachmentRequest){voiceFeedback("Attendi il recupero dell’allegato.",true);return}
+ clearAudio();
+ const job={phase:"permission",recorder:null,controller:null,timer:null};
+ voiceJob=job;
+ disable(true);voiceFeedback("In attesa del microfono…");
+ try{
+  job.recorder=new VoiceRecorder({
+   maxDurationMs:60000,minDurationMs:300,workletOnly:true,stopOnHidden:true,
+   onStateChange:(state,previous)=>{
+    if(voiceJob!==job)return;
+    if(state==="recording"){clearTimeout(job.timer);job.phase="recording";syncVoiceControls();voiceFeedback("Registrazione · 0 / 60 s")}
+    else if(state==="idle"&&["recording","requesting_permission"].includes(previous)&&job.phase!=="stopping")cancelVoice();
+   },
+   onDuration:({durationMs})=>{if(voiceJob===job&&job.phase==="recording")voiceFeedback("Registrazione · "+Math.min(60,Math.floor(durationMs/1000))+" / 60 s")},
+   onMaxDuration:()=>{if(voiceJob===job)finishVoice(job)},
+   onError:e=>{if(voiceJob===job)releaseVoice(job,e.message||"Errore microfono.",true)}
+  });
+  job.timer=setTimeout(()=>{if(voiceJob===job)releaseVoice(job,"Tempo di inizializzazione del microfono superato.",true)},40000);
+  await job.recorder.start();
+ }catch(e){if(voiceJob===job)releaseVoice(job,e.message||"Impossibile avviare il microfono.",true)}
+}
+async function finishVoice(job=voiceJob){
+ if(!job||voiceJob!==job||job.phase!=="recording")return;
+ job.phase="stopping";syncVoiceControls();voiceFeedback("Preparazione audio…");
+ try{
+  const result=await job.recorder.stop();
+  if(voiceJob!==job)return;
+  if(!result?.wavBlob||result.wavBlob.size<9644||result.wavBlob.size>1920044)throw Error("Registrazione troppo breve o non valida.");
+  job.phase="transcribing";syncVoiceControls();voiceFeedback("Trascrizione locale…");
+  job.controller=new AbortController();
+  job.timer=setTimeout(()=>{if(voiceJob===job)releaseVoice(job,"Tempo massimo di trascrizione superato. Riprova quando il server è libero.",true)},115000);
+  const response=await fetch("/api/transcribe",{method:"POST",headers:{"Content-Type":"audio/wav","X-Yuki-Token":token},body:result.wavBlob,signal:job.controller.signal});
+  if(voiceJob!==job)return;
+  const data=await response.json();
+  if(voiceJob!==job)return;
+  if(!response.ok)throw Error(data.error||"Errore HTTP "+response.status);
+  if(typeof data.text!=="string"||!data.text.trim())throw Error("Nessun testo riconosciuto.");
+  const input=$("message"),draft=input.value;
+  const combined=draft+(draft&&!/\s$/.test(draft)?" ":"")+data.text.trim();
+  if(combined.length>12000)throw Error("Trascrizione troppo lunga per il messaggio. Bozza originale conservata.");
+  input.value=combined;
+  releaseVoice(job,"Trascrizione inserita. Controlla il testo prima di inviarlo.");
+ }catch(e){if(voiceJob===job)releaseVoice(job,e.message||"Trascrizione non riuscita.",true)}
+}
+function prepareOCR(){
+ if(!attachmentEnabled()||!pendingAttachment)return;
+ const input=$("message"),draft=input.value.trim();
+ if(draft&&!/^\/ocr(?:\s+(?:auto|ja|it|en))?$/i.test(draft)){
+  attachmentError("Bozza conservata: svuota il messaggio prima di preparare il comando OCR.");return;
+ }
+ const lang=$("ocr-language").value;
+ if(!["ja","auto","it","en"].includes(lang))return;
+ input.value="/ocr "+lang;attachmentError();input.focus();
+}
+$("record").addEventListener("click",startVoice);
+$("record-stop").addEventListener("click",()=>finishVoice());
+$("record-cancel").addEventListener("click",()=>cancelVoice());
+$("ocr-quick").addEventListener("click",prepareOCR);
+$("ocr-language").addEventListener("change",()=>{if(/^\/ocr(?:\s+(?:auto|ja|it|en))?$/i.test($("message").value.trim()))prepareOCR()});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&voiceJob)cancelVoice()});
+window.addEventListener("pagehide",()=>{if(voiceJob)cancelVoice()});
+
 $("send").disabled=true;syncAttachmentControls();init();
