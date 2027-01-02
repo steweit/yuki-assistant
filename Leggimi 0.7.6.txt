@@ -1,0 +1,44 @@
+YUKIKOE 0.7.6 — Catalogo giochi e voce
+Data: 2 gennaio 2027
+
+AGGIORNAMENTO
+Fermare Yukikoe e conservare un backup privato verificato.
+Nessuna migrazione SQLite o nuova dipendenza rispetto alla 0.7.5.
+I database della collezione e della revisione restano separati e privati.
+Il catalogo originale rimane la fonte unica del possesso.
+
+GIOCHI
+Tre comandi consigliati:
+  Ho il gioco TITOLO?
+  Possiedo il gioco TITOLO?
+  Tra i miei giochi c'è TITOLO?
+Ho/O/Oh sono equivalenti nel primo comando. Anche /giochi cerca TITOLO.
+Per ricerche certe: edizioni e piattaforme, con dettaglio a schermo.
+Una corrispondenza parziale o simile non dimostra il possesso.
+Tool Calling P0 (attivo di default): il modello seleziona la consultazione
+strutturata del catalogo; Python produce risultati e voce. Può non scegliere
+lo strumento: /giochi resta il percorso diretto. Non è garantita la
+comprensione di ogni domanda. Gli acquisti e le modifiche non sono attivi;
+le richieste esplicite sono rifiutate in modalità nativa.
+YUKI_TOOL_CALLING=0 ripristina il percorso precedente (riavvio richiesto).
+Vedere docs/Tool_Calling_P0.md per limiti e modalità.
+Metadati approvati, provenienza e ipotesi separate in sola lettura.
+Le date parziali preservano precisione e valore originali.
+Configurazione facoltativa tramite YUKI_GAMES_REVIEW_DB, vedere
+docs/GMA_I01_Integrazione.md. Non pubblicare il DB di review.
+
+VOCE
+L'italiano non cambia voce per singole parole inglesi o romaji.
+Il testo in caratteri giapponesi mantiene la voce giapponese; i tag
+[it], [en], [ja] consentono letture esplicite.
+Riconoscimento automatico delle frasi inglesi intere: euristico.
+Non è un tutor fonetico.
+
+AVVIO
+Usare bash scripts/launch_macos.sh (aggiungere --lan se necessario).
+Lo script imposta il PATH dell'interprete per TinyASR. Un eventuale
+launcher locale ignorato da Git può esportare YUKI_GAMES_REVIEW_DB
+prima di richiamare questo script. Non inserire percorsi personali
+nei sorgenti pubblici. Non ignorare gli avvisi TLS.
+Il sito del catalogo, l'agente periodico di arricchimento e il motore
+giapponese non sono inclusi in questa release; prossimo: motore giapponese.

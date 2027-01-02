@@ -3,7 +3,7 @@
    Per aggiornare la roadmap e la wiki, modificare soltanto questi array. */
 const YUKI_GUIDE={
  modules:[
-  {id:"mod-games",icon:"▦",name:"Videogiochi",version:"0.7.0",active:true,summary:"Catalogo locale delle edizioni possedute, console e lingue.",tasks:["Import CSV / catalogo precedente e verifica dei conteggi","Ricerca per titolo, piattaforma, lingua ed edizione","Foto personali facoltative: file esterni con riferimenti nel database"]},
+  {id:"mod-games",icon:"▦",name:"Videogiochi",version:"0.7.6",active:true,summary:"Catalogo locale delle edizioni possedute e metadati approvati opzionali.",tasks:["Import CSV / catalogo precedente e verifica dei conteggi","Ricerca per titolo, piattaforma, lingua ed edizione","Foto personali facoltative: file esterni con riferimenti nel database"]},
   {id:"mod-notes",icon:"◧",name:"Note / Obsidian",version:"Futura",summary:"Note in testo semplice e documentazione delle versioni.",tasks:["Configurazione del vault autorizzato","Una nota per ogni nuova versione Yukikoe","Ricerca e scrittura controllata di note"]},
   {id:"mod-finance",icon:"€",name:"Finanze",version:"0.9",summary:"Archivio dei movimenti, dei conti e delle spese da Excel.",tasks:["Analisi del foglio originale e import di prova","Categorie, valuta e importi esatti; verifica dei totali","Ricerca spese per importo e periodo, collegamento ai documenti"]},
   {id:"mod-food",icon:"◉",name:"Alimentazione",version:"0.9",summary:"Diario personale e registrazioni dal foglio Excel esistente.",tasks:["Analisi del formato originale e import conservativo","Registrazioni di pasti e misure, senza inventare dati","Storico, correzioni ed esportazione"]},
@@ -38,9 +38,10 @@ const YUKI_GUIDE={
   ["0.7.2","Identità Yukikoe e telemetria privata","done","Nuova identità pubblica, compatibilità Yuki, token e latenze in RAM anche in temporanea, senza cronologia."],
   ["0.7.3","Ricerca e gestione Chat","done","Ricerca archivio e conversazione, eliminazione con conferma."],
   ["0.7.4","Allegati e OCR","done","Immagini, documenti, anteprime e download dall’archivio, OCR Apple Vision."],
-  ["0.7.5","Microfono nella Chat","current","Registrazione esplicita, trascrizione locale, rilascio del microfono e tasto OCR con giapponese predefinito."],
+  ["0.7.5","Microfono nella Chat","done","Registrazione esplicita, trascrizione locale, rilascio del microfono e tasto OCR con giapponese predefinito."],
   ["Futura","Client mobile","planned","Valutare PWA e prototipo Android indipendente; motori sul Mac, LAN HTTPS, accesso remoto protetto da progettare."],
-  ["0.7.6","Meteo e motore giapponese","planned","Integrare e collaudare meteo e dizionario/analisi morfologica offline caricati su richiesta."],
+  ["0.7.6","Catalogo giochi e voce","current","Metadati opzionali, tre comandi di possesso, ricerca titoli e TTS con lingua più uniforme."],
+  ["Prossima fase","Motore giapponese","planned","Integrare dizionario e analisi morfologica offline. Meteo rinviato."],
   ["0.8.0","Agenti specializzati","planned","Insegnante giapponese, lettura guidata, progressi Tobira, ripassi, pronuncia e kanji; verifica delle fonti."],
   ["0.9","Finanze e alimentazione","planned","Import dei fogli Excel reali in archivi distinti, controlli ed esportazioni."],
   ["0.10","Documenti","planned","PDF, archivio e collegamento ai movimenti verificati."],
@@ -101,7 +102,7 @@ const YUKI_GUIDE={
    ["Guida","Chat o prompt Yuki","/giochi aiuto","Comandi locali: nessuna inferenza né ricerca web."],
    ["Statistiche","Chat o prompt Yuki","/giochi statistiche","Dettaglio a video, riepilogo vocale. Quanti giochi ho? restituisce solo il totale."],
    ["Piattaforme possedute","Chat o prompt Yuki","Su quali piattaforme ho giochi?","Elenco delle etichette reali da SQLite; comando /giochi piattaforme."],
-   ["Titolo","Chat o prompt Yuki","/giochi cerca Final Fantasy X","Ricerca esatta, poi possibili corrispondenze."],
+   ["Titolo","Chat o prompt Yuki","Ho il gioco Final Fantasy X?","Anche Possiedo il gioco TITOLO e Tra i miei giochi c’è TITOLO; /giochi cerca per ricerca esplicita."],
    ["Piattaforma","Chat o prompt Yuki","Quanti giochi ho per PS2?","PS2 include PS2-J; il filtro PS2-J è specifico."],
    ["Codice","Chat o prompt Yuki","/giochi codice 000123","Il codice è testo: conserva gli zeri iniziali."],
    ["Genere","Chat o prompt Yuki","/giochi genere RPG | PS2","Metadati importati non verificati."],

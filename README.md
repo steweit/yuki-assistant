@@ -3,7 +3,7 @@
 **A local-first personal AI assistant for macOS.** Voice, chat, persistent memory,
 deterministic tools and system monitoring — with a replaceable inference backend.
 
-**Status:** experimental, in active development · version **0.7.5**.
+**Status:** experimental, in active development · version **0.7.6**.
 
 Formerly published as Yuki Assistant. Yukikoe is the project name; Yuki remains
 the assistant's conversational name and the internal technical prefix. Existing
@@ -76,10 +76,10 @@ installation uses an independently running Bionic server with a compatible
 local chat-completions API. A model, audio dependencies and model caches must be
 installed separately. They are **not** bundled with this repository.
 
-Existing 0.7.4 users: stop Yukikoe before updating and keep a verified private
-backup. The 0.7.5 release uses the same memory schema and dependencies.
+Existing 0.7.5 users: stop Yukikoe before updating and keep a verified private
+backup. The 0.7.6 release uses the same memory schema and dependencies.
 Users upgrading directly from 0.7.3 must first account for the 0.7.4 migration
-from schema 1 to 3. See [0.7.5 release notes](Leggimi%200.7.5.txt),
+from schema 1 to 3. See [0.7.6 release notes](Leggimi%200.7.6.txt),
 [0.7.4 migration notes](Leggimi%200.7.4.txt) and [installation and requirements](docs/INSTALL.md). The existing installer
 recreates a previously captured environment; a fully automated clean install
 for new users is still planned.
@@ -94,7 +94,7 @@ python yuki_voice.py
 - Chat: http://127.0.0.1:8766
 - Control Center: http://127.0.0.1:8765
 - Terminal: voice or text input
-- Games CLI: `python yuki_games.py --help`
+- Games CLI: `python yuki_games.py --help`. Optional read-only review metadata: `YUKI_GAMES_REVIEW_DB`; see [GMA-I01](docs/GMA_I01_Integrazione.md).
 
 LAN access is opt-in via `python yuki_voice.py --lan`. Read the security notes
 before enabling it. An empty installation has no personal games or conversations.
@@ -167,3 +167,5 @@ distributed with this project.
 
 ### Multilingual voice settings
 ![Voice settings](docs/screenshots/voce.png)
+
+Native Tool Calling P0 (read-only): see [local tool architecture and validation](docs/Tool_Calling_P0.md). Set `YUKI_TOOL_CALLING=0` to restore legacy routing.

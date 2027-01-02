@@ -26,10 +26,11 @@ from dataclasses import replace
 from types import SimpleNamespace
 from agents.calculator import Calculator
 from agents.games_tool import GamesTool
+from agents import games_query
 
 from app.paths import ROOT as PROJECT_ROOT
 from app.lan import PRIVATE, is_private
-from config.settings import MODEL, API_URL
+from config.settings import MODEL, API_URL, tool_calling_enabled
 ROOT=PROJECT_ROOT/"interfaces/web/chat"
 CONFIG=Path.home()/".yuki_chat"/"auth.json"
 ASSETS={"/":("index.html","text/html; charset=utf-8"),"/chat.css":("chat.css","text/css; charset=utf-8"),"/chat.js":("chat.js","application/javascript; charset=utf-8"), **{"/"+name:(name,"application/javascript; charset=utf-8") for name in ("chat_voice.mjs","browser_audio_recorder.mjs","audio_dsp.mjs","audio_worklet.js")}}
@@ -125,7 +126,7 @@ def snippet(body,query):
 class ChatService:
     def __init__(self,owner,sara,gate,stream,web,time_tool,model):
         self.owner=owner; self.sara=sara; self.gate=gate; self.stream=stream
-        self.web=web; self.time_tool=time_tool; self.model=model; self.games=GamesTool()
+        self.web=web; self.time_tool=time_tool; self.model=model; self.games=GamesTool(); self.tool_calling=tool_calling_enabled()
         self.token=secrets.token_urlsafe(32)
         self.active={}; self.audio_cancel={}; self.active_lock=threading.Lock()
         self.closing=False
@@ -297,7 +298,7 @@ class ChatService:
             ocr_language=ocr.command(q)
             is_ocr=ocr_language is not None
             is_tts=not images and q.lower().startswith("/tts ") and bool(q[5:].strip())
-            games_request=None if images or is_tts or is_ocr else self.games.intent(q)
+            games_request=None if images or is_tts or is_ocr or (self.tool_calling and not re.match(r"^\s*/(?:giochi|games)(?:\s|$)",q,re.I)) else self.games.intent(q)
             web_query=None if images or is_tts or is_ocr or games_request is not None else self.web.intent(q,temporary)
             result=None
             if is_ocr:
@@ -365,7 +366,8 @@ class ChatService:
                     if control: control.web_generating()
                 else: result=found
             llm_start=time.perf_counter()
-            gen=self.stream(web_query if sources else q,control=control,session=session,info=info,web_sources=sources,profile=profile,reasoning=reasoning,**({"attachments":images} if images else {})) if result is None else iter([result.answer])
+            tool_args={"tool_registry":games_query.registry(self.games)} if self.tool_calling and route=="qwen" and not images else {}
+            gen=self.stream(web_query if sources else q,control=control,session=session,info=info,web_sources=sources,profile=profile,reasoning=reasoning,**({"attachments":images} if images else {}),**tool_args) if result is None else iter([result.answer])
             try:
                 for delta in gen:
                     if cancel.is_set(): raise Cancelled()
@@ -373,6 +375,8 @@ class ChatService:
                     if first is None:
                         first=time.perf_counter()
                         if control and result is None: control.update(first_text_s=first-llm_start)
+                    if info.get("tool") and not answer:
+                        send("status",text="Risultato verificato dal Game Engine…" if info.get("tool_ok") else "Richiesta al Game Engine non riuscita…")
                     answer+=delta
                     if control: control.delta(delta)
                     send("delta",text=delta)
@@ -389,7 +393,7 @@ class ChatService:
                 # Some engines return usage only via info; updating is idempotent.
                 control.usage(info.get("usage"))
                 control.llm_done(elapsed,(first or llm_start)-llm_start)
-            state="truncated" if info.get("finish_reason") in ("length","content_filter") else ("error" if (route=="web" and not sources) or (route=="games" and not result.ok) else "complete")
+            state="truncated" if info.get("finish_reason") in ("length","content_filter") else ("error" if (route=="web" and not sources) or (route=="games" and not result.ok) or info.get("tool_ok") is False else "complete")
             if sources:
                 appendix="\n\nFonti consultate:\n"+"\n".join(f"{r['id']}. {r['title']} — {r['url']}" for r in sources)
                 full=answer+appendix
@@ -399,6 +403,7 @@ class ChatService:
             info["llm_s"]=elapsed if result is None else None
             info["first_text_s"]=(first-start) if first else None
             info["profile"]=profile;info["reasoning"]=reasoning
+            tool_speech=info.pop("tool_speech",None)
             session.complete(q,full,state,info)
             saved=True
             send("metrics",elapsed=round(time.perf_counter()-start,2),first=round(first-start,2) if first else None,usage=info.get("usage"),state=state)
@@ -406,7 +411,7 @@ class ChatService:
                 if control: control.set_phase("speaking")
                 send("status",text="Preparazione audio…")
                 try:
-                    speech_text=getattr(result,"speech",None) or answer
+                    speech_text=tool_speech or getattr(result,"speech",None) or answer
                     self.audio(speech_text,voice,AudioCancel(),send)
                     audio_state="interrupted" if audio_cancel.is_set() else "unknown" # browser playback not confirmed by server
                 except Cancelled:

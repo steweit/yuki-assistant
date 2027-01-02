@@ -22,6 +22,64 @@ ALIASES={"PlayStation 2":"ps2","PlayStation 1":"ps1","PlayStation 3":"ps3","Play
  "GOG":"gog_pc","Game Gear":"gamegear","Game Boy":"gameboy","Xbox 360":"xbox360"}
 def now():return datetime.now(timezone.utc).isoformat()
 def norm(s):return " ".join(unicodedata.normalize("NFKC",s or "").casefold().split())
+def norm_title(s):
+    """Treat punctuation as word separators in title searches only.
+
+    Keep word boundaries, numbers and meaningful symbols (e.g. C++, #2,
+    A & B). In particular, do not concatenate words around punctuation.
+    """
+    return " ".join("".join(
+        " " if unicodedata.category(c).startswith("P") and c not in "&#+@%*" else c
+        for c in norm(s)
+    ).split())
+# Only canonical standalone chapter numbers in a limited range. I is
+# ambiguous in prose; accept it only as a trailing chapter marker.
+_ROMAN = {}
+for _n in range(1,40):
+    _v=_n; _r=""
+    for _value,_symbol in ((10,"x"),(9,"ix"),(5,"v"),(4,"iv"),(1,"i")):
+        _count,_v=divmod(_v,_value)
+        _r+=_symbol*_count
+    _ROMAN[_r]=str(_n)
+
+def title_tokens(normalized):
+    words=normalized.split()
+    return tuple(_ROMAN[w] if w in _ROMAN and (w!="i" or (i==len(words)-1 and i>0))
+                 else w for i,w in enumerate(words))
+
+def numeric_signature(tokens):
+    return tuple(n for word in tokens for n in re.findall(r"[0-9]+",word))
+
+def compact_title(tokens):
+    # Number boundaries are not removable: Episode 1 3 != Episode 13.
+    return "".join("|"+w+"|" if re.search(r"[0-9]",w) else w for w in tokens)
+
+def _spacing_equivalent(a,b):
+    # Require one adjacent word join, not arbitrary resegmentation.
+    if min(len(a),len(b))<2 or min(len("".join(a)),len("".join(b)))<10:
+        return False
+    if len(a)>len(b): a,b=b,a
+    if len(b)!=len(a)+1: return False
+    return any(a[:i]==b[:i] and a[i]==b[i]+b[i+1] and a[i+1:]==b[i+2:]
+               and b[i].isalpha() and b[i+1].isalpha() for i in range(len(a)))
+
+def _near_title(a,b):
+    # Narrow ASR suggestion only: >=2 matching leading words, identical
+    # chapter numbers, at most two character edits, never a possession proof.
+    if min(len(a),len(b))<3 or a[:2]!=b[:2] or numeric_signature(a)!=numeric_signature(b):
+        return False
+    x,y=compact_title(a),compact_title(b)
+    if min(len(x),len(y))<12 or max(len(x),len(y))>160 or abs(len(x)-len(y))>2 or x==y: return False
+    if any(c in x or c in y for c in "&#+@%*"): return False
+    prev=list(range(len(y)+1))
+    for i,c in enumerate(x,1):
+        row=[i]
+        for j,d in enumerate(y,1):
+            row.append(min(row[-1]+1,prev[j]+1,prev[j-1]+(c!=d)))
+        if min(row)>2: return False
+        prev=row
+    return prev[-1]<=2
+
 def sha(b):return hashlib.sha256(b).hexdigest()
 def file_sha(p):
     with p.open("rb") as f:return hashlib.file_digest(f,"sha256").hexdigest()
@@ -160,9 +218,10 @@ def stats(root):
                 "missing_genre":db.execute("SELECT count(*) FROM v_owned WHERE trim(coalesce(legacy_genre,''))=''").fetchone()[0],
                 "missing_languages":db.execute("SELECT count(*) FROM v_owned WHERE trim(coalesce(legacy_languages,''))=''").fetchone()[0],
                 "digital_hints":db.execute("SELECT count(*) FROM v_owned WHERE medium_status='digital_hint'").fetchone()[0]}
-def search(root,query,mode="exact",platform=None,family=None,limit=20,offset=0):
-    if mode not in ("exact","partial","code","id") or not 1<=limit<=100 or offset<0:raise ValueError("Parametri ricerca non validi")
-    q=norm(query)
+def search(root,query,mode="exact",platform=None,family=None,limit=20,offset=0,*,extra_aliases=None):
+    if mode not in ("exact","partial","best","code","id") or not 1<=limit<=100 or offset<0:raise ValueError("Parametri ricerca non validi")
+    title_mode=mode in ("exact","partial","best")
+    q=norm_title(query) if title_mode else norm(query)
     if not q:raise ValueError("Ricerca vuota")
     with connect(root) as db:
         sql="SELECT v.*,i.code_norm,i.title_en_norm,i.title_ja_norm FROM v_owned v JOIN collection_items i ON i.id=v.id WHERE 1=1";args=[]
@@ -174,20 +233,51 @@ def search(root,query,mode="exact",platform=None,family=None,limit=20,offset=0):
             if not db.execute("SELECT 1 FROM platforms WHERE family=?",(norm(family),)).fetchone():raise ValueError("Famiglia sconosciuta")
             sql+=" AND v.family=?";args.append(norm(family))
         aliases={}
-        if mode in ("exact","partial"):
+        if title_mode:
             for r in db.execute("SELECT item_id,alias_norm FROM title_aliases"):aliases.setdefault(r[0],[]).append(r[1])
-        found=[]
+        found=[]; candidates=[]
         # Japanese text: substring; alphabetic queries use word boundaries (XII != XIII).
         jp=bool(re.search(r"[\u3040-\u30ff\u3400-\u9fff]",q))
         pattern=re.compile(r"(?<!\w)"+re.escape(q)+r"(?!\w)")
         for r in db.execute(sql+" ORDER BY v.id",args):
             d=dict(r)
-            titles=[d["title_en_norm"],d["title_ja_norm"],*aliases.get(d["id"],[])]
-            ok=(str(d["id"])==q if mode=="id" else d["code_norm"]==q if mode=="code" else q in titles if mode=="exact" else any(q in t if jp else pattern.search(t) for t in titles))
+            if title_mode:
+                titles=[norm_title(t) for t in (d["title_en_norm"],d["title_ja_norm"],*aliases.get(d["id"],[]),*(extra_aliases or {}).get(d["id"],()))]
+                if mode=="best":
+                    candidates.append((d,titles))
+                    continue
+                ok=q in titles if mode=="exact" else any(q in t if jp else pattern.search(t) for t in titles)
+            else:
+                ok=str(d["id"])==q if mode=="id" else d["code_norm"]==q
             if ok:
                 for k in ("code_norm","title_en_norm","title_ja_norm"):d.pop(k)
                 found.append(d)
-        return {"mode":mode,"count":len(found),"offset":offset,"more":offset+limit<len(found),"records":found[offset:offset+limit]}
+        if mode=="best":
+            # Prefer literal normalized title, then conservative equivalence,
+            # then partial matches, finally uncertain spelling suggestions.
+            groups={"exact":[],"equivalent":[],"partial":[],"fuzzy":[]}
+            qt=title_tokens(q)
+            token_pattern=re.compile(r"(?<!\w)"+re.escape(" ".join(qt))+r"(?!\w)")
+            groups["exact"]=[d for d,titles in candidates if q in titles]
+            if not groups["exact"]:
+                tokenized=[(d,titles,[title_tokens(t) for t in titles if t]) for d,titles in candidates]
+                groups["equivalent"]=[d for d,_,ts in tokenized
+                    if any(qt==t or (not jp and _spacing_equivalent(qt,t)) for t in ts)]
+                if not groups["equivalent"]:
+                    groups["partial"]=[d for d,titles,ts in tokenized
+                        if any(q in t if jp else pattern.search(t) for t in titles) or
+                        (not jp and any(token_pattern.search(" ".join(t)) for t in ts))]
+                if not groups["equivalent"] and not groups["partial"] and not jp:
+                    groups["fuzzy"]=[d for d,_,ts in tokenized if any(_near_title(qt,t) for t in ts)]
+            # If a literal title exists, do not add approximate alternatives.
+            mode=next((k for k in groups if groups[k]),"none")
+            found=groups.get(mode,[])
+            for d in found:
+                for k in ("code_norm","title_en_norm","title_ja_norm"): d.pop(k)
+        from collections import Counter
+        return {"mode":mode,"count":len(found),"offset":offset,"more":offset+limit<len(found),
+                "records":found[offset:offset+limit],
+                "platform_counts":dict(Counter(r["platform"] for r in found))}
 def export_original(root,out,batch=1):
     out=Path(out)
     with connect(root) as db:

@@ -14,6 +14,8 @@ import queue
 import threading
 from agents.calculator import Calculator
 from agents.games_tool import GamesTool
+from agents import games_query
+from app.tool_calling import open_local, ERROR as TOOL_ERROR
 from interfaces.control import ControlState, Monitor, PORT
 from app.lan import prepare_lan, add_lan_arguments
 import argparse
@@ -22,7 +24,7 @@ from app.session import Session, DATA
 from agents.time_tool import TimeTool
 from agents.web_search import WebSearchTool
 
-from config.settings import API_URL, MODEL, KOKORO_PYTHON
+from config.settings import API_URL, MODEL, KOKORO_PYTHON, tool_calling_enabled
 from app.paths import ROOT, VERSION
 from app.speech import DEFAULTS
 SAMPLE_RATE = 16000
@@ -77,8 +79,17 @@ def transcribe(audio_file):
     )
     return result.stdout.strip()
 
-def stream_yuki(text, control=None, session=None, info=None, web_sources=None, profile=None, reasoning=False, attachments=()):
+def stream_yuki(text, control=None, session=None, info=None, web_sources=None, profile=None, reasoning=False, attachments=(), tool_registry=None):
     global REQUEST_USAGE
+    # Block explicit catalogue mutations before inference, even if the model
+    # would otherwise skip the tool. No database or network access is needed.
+    if tool_registry is not None and not attachments and not web_sources and games_query.explicit_change_request(text):
+        found=games_query.CHANGE_UNAVAILABLE
+        if info is not None:
+            info.update(tool="games_readonly_guard",tool_ok=False,tool_speech=found.speech,
+                        tool_s=0.0,finish_reason="stop")
+        yield found.answer
+        return
     context, evidence = session.context(text) if session and not web_sources else ([], [])
     # Qwen accepts exactly one leading system message. Keep data at user level.
     system = SYSTEM_MESSAGES[0]["content"]
@@ -138,6 +149,51 @@ def stream_yuki(text, control=None, session=None, info=None, web_sources=None, p
         "max_tokens": budget if profile else 512,
         "stream": True
     }
+
+    # Native non-streaming tool selection was verified on the local 9B model.
+    # Do not expose tools for attachments or explicit external web evidence.
+    native = tool_registry is not None and not attachments and not web_sources
+    if native:
+        history[0]["content"] += "\n" + tool_registry.instructions
+        payload.update(stream=False, tools=tool_registry.schemas, tool_choice="auto",
+                       temperature=0, max_tokens=max(payload["max_tokens"],1024))
+        # Match the validated native benchmark; do not send provider-specific effort.
+        payload.pop("reasoning_effort",None)
+        req=urllib.request.Request(API_URL,data=json.dumps(payload).encode("utf-8"),
+                                   headers={"Content-Type":"application/json"},method="POST")
+        with open_local(req) as response:
+            result=json.load(response)
+        if result.get("error"): raise RuntimeError("Errore API Tool Calling")
+        usage=result.get("usage")
+        if control: control.usage(usage)
+        if info is not None and isinstance(usage,dict):
+            info["usage"]={k:v for k,v in usage.items() if k in ("prompt_tokens","completion_tokens","total_tokens") and type(v) is int and v>=0}
+        choice=result["choices"][0]
+        message=choice["message"]
+        reason=choice.get("finish_reason")
+        calls=message.get("tool_calls")
+        if calls or reason=="tool_calls":
+            t0=time.perf_counter()
+            # Never execute an incomplete call; never render model prose with a call.
+            name,found=tool_registry.dispatch(calls) if reason=="tool_calls" else ("invalid",TOOL_ERROR)
+            if info is not None:
+                info.update(tool=name,tool_ok=found.ok,tool_speech=found.speech,
+                            tool_s=time.perf_counter()-t0,finish_reason="stop")
+            if control:
+                control.update(games_s=time.perf_counter()-t0)
+                control.log("Yuki","Tool Calling — risultato Python")
+            yield found.answer
+            return
+        answer=message.get("content")
+        if isinstance(answer,str) and re.search(r"<(?:tool_call|function=)",answer,re.I):
+            if info is not None: info.update(tool="invalid",tool_ok=False,tool_speech=TOOL_ERROR.speech,finish_reason="stop")
+            yield TOOL_ERROR.answer
+            return
+        if not isinstance(answer,str) or not answer.strip():
+            raise RuntimeError("Qwen non ha restituito una risposta.")
+        if info is not None: info["finish_reason"]=reason
+        yield answer
+        return
 
     if control:
         # A text heuristic cannot estimate vision tokens; wait for API usage.
@@ -559,7 +615,7 @@ def speak_alice(text):
         subprocess.run(["say", "-v", "Alice", "-r", "175", "--", text], check=True)
 
 
-def answer_stream(text, voice, sara, started, use_model=True, direct=False, session=None, question=None, web_sources=None, direct_state="complete", speech_text=None):
+def answer_stream(text, voice, sara, started, use_model=True, direct=False, session=None, question=None, web_sources=None, direct_state="complete", speech_text=None, tool_registry=None, result_info=None):
     # Muted and Alice modes do not allocate a Sara pipeline.
     pipeline = VoicePipeline(sara, started) if voice == "sara" else None
     splitter = SentenceBuffer()
@@ -570,7 +626,7 @@ def answer_stream(text, voice, sara, started, use_model=True, direct=False, sess
     try:
         if use_model:
             print("\nYuki: ", end="", flush=True)
-            source = stream_yuki(text, sara.control, session, info, web_sources) if web_sources else stream_yuki(text, sara.control, session, info)
+            source = stream_yuki(text, sara.control, session, info, web_sources) if web_sources else stream_yuki(text, sara.control, session, info, **({"tool_registry":tool_registry} if tool_registry is not None else {}))
         else:
             print(f"Yuki: {text}" if direct else f"Test vocale: {text}", flush=True)
             source = iter([text])
@@ -588,6 +644,8 @@ def answer_stream(text, voice, sara, started, use_model=True, direct=False, sess
                 if session: session.draft("".join(pieces))
                 if use_model:
                     print(delta, end="", flush=True)
+                if info.get("tool_speech") is not None:
+                    speech_text=info.pop("tool_speech")
                 if pipeline and speech_text is None:
                     for part in splitter.feed(delta):
                         pipeline.submit(part)
@@ -614,7 +672,7 @@ def answer_stream(text, voice, sara, started, use_model=True, direct=False, sess
         if session:
             info["llm_s"] = llm_finish-llm_start if use_model else None
             info["first_text_s"] = first_text-llm_start if use_model and first_text else None
-            state = "truncated" if info.get("finish_reason") in ("length","content_filter") else ("complete" if use_model else direct_state)
+            state = "truncated" if info.get("finish_reason") in ("length","content_filter") else ("error" if info.get("tool_ok") is False else "complete" if use_model else direct_state)
             session.complete(question if question is not None else text, archived_answer, state, info)
         if pipeline:
             for part in splitter.feed(speech_text or "", final=True):
@@ -636,6 +694,8 @@ def answer_stream(text, voice, sara, started, use_model=True, direct=False, sess
         if use_model:
             print(f"Primo testo Qwen: {first_text-llm_start:.3f} s")
             print(f"Risposta Qwen completa: {llm_finish-llm_start:.3f} s")
+        if result_info is not None:
+            result_info.update({k:info[k] for k in ("tool","tool_ok","tool_s") if k in info})
         if session:
             session.finish("muted" if voice == "silenziosa" else "error" if pipeline and pipeline.errors else "played")
         return answer
@@ -686,6 +746,7 @@ def run_session(sara, session, web=None, time_tool=None, gate=None, chat=None):
     voice = "sara"
     calculator = Calculator()
     games = GamesTool()
+    tools = games_query.registry(games) if tool_calling_enabled() else None
     print(f"YUKIKOE VOICE {VERSION} — streaming / calcolatrice Python / Control Center")
     print("Invio: parla | Scrivi una domanda | /sara | /alice | /mute | q: esci")
     print("Ctrl+C durante una risposta: interrompe e torna al prompt; q: esci.")
@@ -764,7 +825,7 @@ def run_session(sara, session, web=None, time_tool=None, gate=None, chat=None):
             control.begin(text, "text" if command else "voice", voice, transcription_time)
             print(f"\nTu: {text}\nYuki sta elaborando...")
             request_result = "ok"
-            games_request = games.intent(text)
+            games_request = games.intent(text) if tools is None or re.match(r"^\s*/(?:giochi|games)(?:\s|$)",text,re.I) else None
             if games_request is not None:
                 session.begin(text, "text" if command else "voice", "games", None)
                 control.route("games")
@@ -813,7 +874,10 @@ def run_session(sara, session, web=None, time_tool=None, gate=None, chat=None):
                     else:
                         session.begin(text, channel, "qwen", MODEL)
                         control.route("qwen")
-                        answer_stream(text, voice, sara, start, session=session)
+                        tool_info={}
+                        answer_stream(text, voice, sara, start, session=session, tool_registry=tools,result_info=tool_info)
+                        if tool_info.get("tool_ok") is False: request_result="error"
+                        if tool_info.get("tool"): print(f"[Tool Calling] {tool_info['tool']} — SQLite/Python {tool_info.get('tool_s',0):.3f} s")
             print(f"Trascrizione: {transcription_time:.3f} s")
             elapsed = time.perf_counter()-start
             print(f"Tempo totale: {elapsed:.3f} s")

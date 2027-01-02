@@ -9,7 +9,9 @@ class TestSpeech(unittest.TestCase):
         self.assertEqual(segments("新聞を読みます。"),[("ja","新聞を読みます。")])
         self.assertFalse(any("新聞" in t for l,t in parts if l!="ja"))
     def test_english(self):
-        self.assertIn(("en","Steam"),segments("Hai Steam"))
+        self.assertEqual(segments("Hai Steam"),[("it","Hai Steam")])
+        self.assertEqual(segments("Hai Final Fantasy XIII per PlayStation 3."),[("it","Hai Final Fantasy XIII per PlayStation 3.")])
+        self.assertEqual(segments("Shinbun significa giornale."),[("it","Shinbun significa giornale.")])
         self.assertEqual(segments("Hello, this is a voice test."),[("en","Hello, this is a voice test.")])
         self.assertEqual(segments("Ciao, sono Sara."),[("it","Ciao, sono Sara.")])
     def test_explicit(self):

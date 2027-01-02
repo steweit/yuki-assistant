@@ -20,6 +20,8 @@ Milestones are proposals, not delivery dates.
 - [x] Optional LAN HTTPS and local-only default
 - [x] Regression tests, migrations and backup/recovery scripts
 
+- [x] Optional reviewed game metadata and improved title/voice routing (0.7.6)
+
 ## Near term
 
 - [ ] **Reliable retrieval:** broader natural-language routing, explicit
@@ -30,9 +32,10 @@ Milestones are proposals, not delivery dates.
   and remaining session management; safe exports and imports.
 - [ ] **Usage review:** use Yukikoe routinely, record missing capabilities,
   errors, performance and real needs before adding new features.
-- [ ] **0.7.6:** integrate and test weather tool (external weather API,
-  explicit location queries) and offline Japanese lexical/morphological
-  engine; optional dependencies loaded on demand.
+- [ ] **Next:** integrate existing offline Japanese lexical/morphological engine;
+  optional dependencies loaded on demand. Weather deferred.
+- [ ] **Games:** independent metadata agent repository, periodic verification,
+  and progressive metadata completion; dedicated browser deferred.
 - [ ] **0.8.0:** dedicated agents, starting with Japanese study: guided
   reading with word-level reveals, Tobira progress, review and exercises,
   pronunciation and kanji stroke order; separate from general chat.
@@ -53,3 +56,16 @@ Milestones are proposals, not delivery dates.
   inference and private data on the Mac; no public Internet exposure.
 - [ ] Additional OS support.
 - [ ] Optional backend management and provider abstraction.
+
+## Current priorities — after 0.7.6
+
+- [x] Shared native tool registry and deterministic read-only game answers (P0).
+- [ ] Improve tool selection from real usage; no guarantee of perfect routing.
+- [ ] P1: confirmed additions, duplicate check, personal play status, completion
+  events and dates with precision; no assumption about historical completion.
+- [ ] Japanese tutor / Engine, then economic, sports and personal activity modules
+  (order after Japanese provisional).
+- [ ] P2: shared Web Engine and asynchronous enrichment of new/missing game data;
+  duration estimates (main / main+extras / completionist), provenance and IT summaries.
+- [ ] Deferred indefinitely: dedicated game collection web UI and P3 advanced
+  reviews, recommendations and analytics. SQLite inspection remains sufficient.

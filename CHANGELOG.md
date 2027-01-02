@@ -1,5 +1,24 @@
 # Yukikoe changelog
 
+## 0.7.6 — 2027-01-02
+
+- Shared native local tool registry and structured read-only catalogue query.
+- Python text/TTS results without a second model call; legacy switch available.
+- Explicit catalogue write requests are refused before inference in native mode.
+- See docs/Tool_Calling_P0.md for trade-offs and limitations.
+
+- Optional read-only GMA v2 review adapter with verified import identity,
+  provenance, approved metadata, conservative filters and explicit fallback.
+- Title punctuation, chapter-number equivalence and cautious suggestions;
+  stable possession commands and spoken edition/platform summaries.
+- Partial publication dates retain their original precision; no DB writes.
+- Italian speech no longer switches to English for individual terms; Japanese
+  script and explicit language tags remain supported.
+- Original general inference prompt restored. Explicit games commands bypass
+  inference; other requests are not guaranteed catalogue lookup.
+- No database migrations or new dependencies. Japanese engine is next;
+  standalone metadata enrichment, browsing and weather remain future work.
+
 ## 0.7.5 — 2027-01-01
 
 - Explicit browser microphone recording via AudioWorklet; local mono PCM16

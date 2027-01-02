@@ -30,6 +30,53 @@ class Games(unittest.TestCase):
         with g.connect(self.root) as db:
             with self.assertRaises(sqlite3.OperationalError):db.execute("DELETE FROM collection_items")
         self.assertEqual(g.stats(self.root)["missing_genre"],3)
+    def test_title_punctuation_and_identity(self):
+        self.write(self.rows+[
+            ["5","ABC123","PSP","Test: New—Episode (XII)","テスト・新編１２","",""],
+            ["6","ABC-456","PS2-J","Test New Episode XII","別タイトル","",""],
+            ["7","C-PLUS","PSP","C++ & Friends #2","シー","",""],
+            ["8","PLAIN","PSP","C Friends 2","別","",""],
+        ])
+        g.initial_import(self.root,self.src)
+        file=self.root/g.DB_NAME
+        with sqlite3.connect(file) as con:
+            con.execute("INSERT INTO title_aliases(item_id,alias,alias_norm,provenance,created_at) VALUES(?,?,?,?,?)",
+                        (5,"Manual: Alias-XII",g.norm("Manual: Alias-XII"),"manual",g.now()))
+        before=file.read_bytes()
+        def ids(q,mode="exact",**kwargs):
+            return [r["id"] for r in g.search(self.root,q,mode,**kwargs)["records"]]
+        for q in ("Test New Episode XII","Test: New - Episode [XII]","TEST：NEW—EPISODE XII"):
+            self.assertEqual(ids(q),[5,6])
+        self.assertEqual(ids("Test New Episode XII",platform="PS2-J"),[6])
+        self.assertEqual(ids("Test special"),[4])
+        self.assertEqual(ids("Test New Episode","partial"),[5,6])
+        self.assertEqual(ids("Test New Episode XIII","partial"),[])
+        self.assertEqual(ids("Episode XI","partial"),[])
+        self.assertEqual(ids("テスト 新編１２"),[5])
+        self.assertEqual(ids("新編１２","partial"),[5])
+        self.assertEqual(ids("新編１３","partial"),[])
+        self.assertEqual(ids("Manual Alias XII"),[5])
+        self.assertEqual(ids("Manual Alias XIII","partial"),[])
+        self.assertEqual(ids("Manual Alias 12","best"),[5])
+        self.assertEqual(g.search(self.root,"Manual Alias 12","best")["mode"],"equivalent")
+        self.assertEqual(ids("Manual Alias 13","best"),[])
+        self.assertEqual(ids("Test New Episode 12","best"),[5,6])
+        self.assertEqual(ids("Test New Episode 13","best"),[])
+        self.assertEqual(ids("Test New Episod 12","best"),[5,6])
+        self.assertEqual(g.search(self.root,"Test New Episod 12","best")["mode"],"fuzzy")
+
+        self.assertEqual(ids("C++ & Friends #2"),[7])
+        self.assertEqual(ids("C Friends 2"),[8])
+        self.assertEqual(ids("ABC-123","code"),[1,2])
+        self.assertEqual(ids("ABC123","code"),[5])
+        self.assertEqual(ids("000123","code"),[4])
+        self.assertEqual(ids("123","code"),[])
+        self.assertEqual(ids("5","id"),[5])
+        self.assertEqual(ids("5.","id"),[])
+        with self.assertRaises(ValueError): ids("— ... :","partial")
+        self.assertEqual(file.read_bytes(),before)
+        self.assertEqual(g.verify(self.root)["raw_rows"],8)
+
     def test_updates_blocked(self):
         g.initial_import(self.root,self.src)
         changed=[r.copy() for r in self.rows];changed[0][3]="Edited";self.write(changed+ [["5","x","PSP","New","New","",""]])

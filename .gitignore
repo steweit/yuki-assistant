@@ -117,3 +117,12 @@
 !/docs/Fase_0.7.5_2.md
 !/tests/test_audio_dsp.mjs
 !/tests/test_audio_recorder.mjs
+!/agents/games_metadata.py
+!/tests/test_games_metadata.py
+!/docs/GMA_I01_Integrazione.md
+!/Leggimi 0.7.6.txt
+!/app/tool_calling.py
+!/agents/games_query.py
+!/tests/test_tool_calling.py
+!/scripts/benchmark_native_tools.py
+!/docs/Tool_Calling_P0.md

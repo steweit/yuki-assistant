@@ -1,4 +1,4 @@
-ARCHITETTURA YUKIKOE 0.7.5
+ARCHITETTURA YUKIKOE 0.7.6
 Il nome pubblico è Yukikoe; Yuki resta il nome conversazionale e il
 prefisso tecnico storico. Nessun cambio a CLI, API, credenziali, var.
 ambiente o percorsi dati; lo schema memoria si evolve con migrazioni.
@@ -79,3 +79,5 @@ endpoint. Il testo arriva al client e l'invio esplicito segue il normale
 routing. Schema SQLite invariato. Il browser richiede un contesto sicuro.
 Il futuro client Android/PWA riutilizzerà API e policy del Mac; non sono
 ancora implementati client nativi, API mobili stabili o accesso extra-LAN.
+
+GMA-I01 (patch candidata): adapter opzionale in sola lettura; vedere docs/GMA_I01_Integrazione.md.

@@ -1,4 +1,4 @@
-# Yukikoe Personal Assistant — 0.7.5
+# Yukikoe Personal Assistant — 0.7.6
 
 Assistente personale locale per macOS: voce, chat, strumenti deterministici,
 memoria SQLite e TXT, monitoraggio, gestione separata dei dati privati.
@@ -22,7 +22,7 @@ python yuki_voice.py --lan
 - Yukikoe Control Center: porta 8765, monitor e wiki; token/s, tempi e
   conteggi numerici anche in temporanea. Nessuna cronologia temporanea.
 - Yukikoe Chat: porta 8766, profili, reasoning, sessioni temporanee e archiviate.
-- Catalogo giochi: `python yuki_games.py --help` (CLI); in Chat e voce: `/giochi aiuto`, `/giochi statistiche`, `Ce l'ho Final Fantasy X?`. Risposte dirette SQLite, senza LLM.
+- Catalogo giochi: `python yuki_games.py --help` (CLI); in Chat e voce: `/giochi aiuto`, `/giochi statistiche`, `Ho il gioco Final Fantasy X?`. Risposte dirette SQLite, senza LLM. Metadati review opzionali: variabile YUKI_GAMES_REVIEW_DB, /giochi info e /giochi serie; vedere [GMA-I01](GMA_I01_Integrazione.md).
 
 Leggere il Leggimi incluso prima di migrare o installare.
 

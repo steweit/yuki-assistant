@@ -238,6 +238,8 @@ class TestChat(unittest.TestCase):
         self.assertEqual(self.seen,[])
 
     def test_games_without_inference(self):
+        # Compatibility mode preserves the direct 0.7.6 router.
+        self.server.service.tool_calling=False
         import csv
         from agents.games_db import HEADER, initial_import
         from agents.games_tool import GamesTool
@@ -261,11 +263,51 @@ class TestChat(unittest.TestCase):
         self.assertEqual(ev[0]["route"],"games")
         self.assertEqual(ev[-1]["state"],"complete")
         self.assertEqual(self.seen,[])
+        for q in ("O Synthetic Title.","Oh il gioco Synthetic Title.","Ho il gioco Synthetic Title?","Tra i miei giochi c'è Synthetic Title?",
+                  "Possiedo il gioco Synthetic Title?","Tra i miei giochi c'è inesistente?"):
+            ev=self.send(q)
+            self.assertEqual(ev[0]["route"],"games",q)
+            self.assertEqual(ev[-1]["state"],"complete",q)
+            self.assertEqual(self.seen,[])
         self.server.service.games=GamesTool(root/"absent")
         ev=self.send("/giochi statistiche",temporary=False)
         self.assertEqual(ev[-1]["state"],"error")
         self.assertEqual(self.owner.control.counts["errors"],1)
         self.assertEqual(self.seen,[])
+
+    def test_native_games_chat_and_general(self):
+        import csv,io
+        from unittest.mock import patch
+        from agents.games_db import HEADER, initial_import
+        from agents.games_tool import GamesTool
+        from interfaces import voice
+        root=Path(self.temp.name)/"games"
+        src=root.parent/"native.csv"
+        with src.open("w",encoding="utf-8",newline="") as f:
+            csv.writer(f).writerows([HEADER,["1","000123","PS1","Synthetic Title (no box)","Synthetic Title (no box)","RPG","JP"]])
+        initial_import(root,src)
+        service=self.server.service
+        service.games=GamesTool(root);service.tool_calling=True;service.stream=voice.stream_yuki
+        calls=[{"type":"function","id":"1","function":{"name":"games_query","arguments":json.dumps({"action":"search","query":"Synthetic Title","fields":["language"]})}}]
+        def response(msg,reason):
+            return io.BytesIO(json.dumps({"choices":[{"message":msg,"finish_reason":reason}],"usage":{"total_tokens":12}}).encode())
+        with patch.object(voice,"open_local",side_effect=[
+            response({"content":"","tool_calls":calls},"tool_calls"),
+            response({"content":"Ciao."},"stop")
+        ]) as m:
+            ev=self.send("Quali lingue risultano per la mia copia di Synthetic Title?",temporary=False)
+            text="".join(e.get("text","") for e in ev if e["type"]=="delta")
+            self.assertIn("1 edizione",text);self.assertIn("JP",text)
+            self.assertIn("no box",text)
+            self.assertEqual(ev[-1]["state"],"complete")
+            self.assertEqual(m.call_count,1)
+            sid=ev[0]["id"]
+            self.assertIn("000123",self.get("/api/history?id="+sid)["messages"][1]["body"])
+            ev=self.send("Ciao")
+            self.assertEqual("".join(e.get("text","") for e in ev if e["type"]=="delta"),"Ciao.")
+            ev=self.send("/giochi statistiche")
+            self.assertEqual(ev[0]["route"],"games")
+            self.assertEqual(m.call_count,2)
 
     def test_stop_audio_preserves_text(self):
         started=threading.Event()

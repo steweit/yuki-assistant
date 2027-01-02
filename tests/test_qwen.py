@@ -26,6 +26,19 @@ class Payload(unittest.TestCase):
                     s.complete(q,"Risposta di prova")
                     s.finish("muted")
             finally:s.close()
+    def test_general_prompt_restored(self):
+        class Captured(Exception): pass
+        def grab(req,**kwargs):
+            system=json.loads(req.data)["messages"][0]["content"]
+            self.assertNotIn("Non dichiarare che l'utente possiede o non possiede un videogioco",system)
+            self.assertNotIn("catalogo SQLite",system)
+            self.assertNotIn("/giochi cerca TITOLO",system)
+            raise Captured
+        with patch.object(v.urllib.request,"urlopen",side_effect=grab):
+            for profile in (None,"rapid","balanced","deep"):
+                with self.assertRaises(Captured):
+                    list(v.stream_yuki("Ho un titolo non riconosciuto?",profile=profile))
+
     def test_image_payload_local_only_and_no_estimated_input(self):
         from app.attachments import parse_images
         from tests.test_attachments import image_obj
